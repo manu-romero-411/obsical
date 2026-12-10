@@ -72,6 +72,17 @@ function renderDay(grid: HTMLElement, day: DayData, context: CalendarContext): v
 
 	const readable = formatDate(date, { day: 'numeric', month: 'long', year: 'numeric' });
 	const head = cell.createDiv({ cls: 'obsical-day-head' });
+	// First in the head, as it floats and the rest flows around it.
+	const menu = createButton(
+		head,
+		`m${iso}`,
+		'clickable-icon obsical-day-menu',
+		t('editMarkers', { date: readable }),
+		() => {
+			context.openDayMenu(menu, day, readable);
+		},
+	);
+	setIcon(menu, 'chevron-down');
 	const openLabel = t('openNote', { date: readable });
 	const number = createButton(
 		head,
@@ -85,26 +96,15 @@ function renderDay(grid: HTMLElement, day: DayData, context: CalendarContext): v
 	number.setText(String(date.day));
 	// Only visible when the week view is stacked on narrow screens.
 	head.createSpan({ cls: 'obsical-day-name', text: formatDate(date, { weekday: 'short' }) });
-
-	const menu = createButton(
-		head,
-		`m${iso}`,
-		'clickable-icon obsical-day-menu',
-		t('editMarkers', { date: readable }),
-		() => {
-			context.openDayMenu(menu, day, readable);
-		},
-	);
-	setIcon(menu, 'chevron-down');
+	// In line with the number, wrapping when they do not fit.
+	for (const value of day.markers) {
+		const marker = renderMarker(head, value);
+		marker.setAttribute('aria-label', markerName(value, context.settings.markers));
+	}
 
 	if (day.holiday && context.view === 'week') {
 		cell.createDiv({ cls: 'obsical-holiday-name', text: day.holiday });
 	}
 	renderAnniversaries(cell, day, context);
-	const markers = cell.createDiv({ cls: 'obsical-markers' });
-	for (const value of day.markers) {
-		const marker = renderMarker(markers, value);
-		marker.setAttribute('aria-label', markerName(value, context.settings.markers));
-	}
 	renderEvents(cell, day, context);
 }

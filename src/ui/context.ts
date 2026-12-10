@@ -42,7 +42,6 @@ export interface CalendarContext {
 	readonly weekNumbers: boolean;
 	readonly highlightWeekends: boolean;
 	readonly adjacentDays: boolean;
-	markersOf(date: CalendarDate): string[];
 	show(view: ViewMode, anchor?: CalendarDate): void;
 	shift(direction: 1 | -1): void;
 	openNote(date: CalendarDate, event: MouseEvent): void;

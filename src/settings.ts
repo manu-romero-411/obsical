@@ -9,13 +9,19 @@ export interface ObsicalSettings {
 	pathFormat: string;
 	templatePath: string;
 	confirmCreate: boolean;
-	defaultView: 'week' | 'month';
+	defaultView: 'week' | 'month' | 'year';
+	/** Whether recurring items alone put a dot on a day of the year view. */
+	yearDotRecurring: boolean;
 	firstDay: Weekday;
 	highlightWeekends: boolean;
 	adjacentDays: boolean;
 	weekNumbers: boolean;
 	weekNumbering: WeekNumbering;
 	markers: MarkerDefinition[];
+	/** Folder of icon packs; empty means `icons` inside the configuration folder. */
+	iconFolder: string;
+	/** Content of the pack icons in use, by id, so that they never go missing. */
+	icons: Record<string, string>;
 	showEvents: boolean;
 	/** Comma separated names of the level 2 headings that hold events. */
 	eventSections: string;
@@ -46,6 +52,7 @@ export function defaultSettings(): ObsicalSettings {
 		templatePath: '',
 		confirmCreate: true,
 		defaultView: 'month',
+		yearDotRecurring: false,
 		firstDay: 1,
 		highlightWeekends: true,
 		adjacentDays: true,
@@ -58,6 +65,8 @@ export function defaultSettings(): ObsicalSettings {
 			{ value: '💼', label: t('markerWork') },
 			{ value: '🎉', label: t('markerParty') },
 		],
+		iconFolder: '',
+		icons: {},
 		showEvents: true,
 		eventSections: t('defaultSections'),
 		maxEvents: 3,

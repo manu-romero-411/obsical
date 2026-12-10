@@ -48,7 +48,12 @@ The `continuous` pre-release holds the build of the latest commit.
 - A day number opens its note, creating it if needed.
 - The arrow next to a day opens its checklist of markers and recurring items.
 
-The year view counts the markers of each month. In narrow panes the week turns
+The year view shows the twelve months in small. A dot marks the days with
+markers, timed items or anniversaries (recurring items only if enabled in the
+settings), and holidays are shaded. Selecting a day opens its week, and selecting
+a month name opens that month. Hover a day to read what it holds.
+
+Markers are shown next to the day number and wrap as needed. In narrow panes the week turns
 into a vertical list, and the month view only shows start times and the emojis of
 anniversaries.
 
@@ -101,8 +106,16 @@ template can be set for new notes; it supports `{{date}}`, `{{date:FORMAT}}`,
 ## Markers
 
 Define them in the settings as an emoji or an icon, plus a label. The icon picker
-lists every icon registered in Obsidian: the bundled Lucide set and the custom
-icons added by the Iconify plugin.
+searches:
+
+- The icon packs of the vault: zip files and folders of SVG files in
+  `.obsidian/icons`, where Iconize and similar plugins keep them. Another folder
+  can be set.
+- The bundled Lucide set.
+- Icons that other plugins register in Obsidian, such as Iconify.
+
+A chosen pack icon is copied into the settings of Obsical, so it keeps working
+without the pack or the plugin that downloaded it, also on synced devices.
 
 Toggle them from the arrow of a day. They are stored in the `calendar-data`
 property of that day's note, which is created if it does not exist:
@@ -259,9 +272,10 @@ and ignored.
 | Path format         | `YYYY/MM/DD`              | Moment.js tokens                  |
 | Template file       | none                      | For new daily notes               |
 | Confirm creation    | on                        | When selecting a day number       |
-| Default view        | month                     | Month or week                     |
+| Default view        | month                     | Month, week or year               |
 | First day of week   | Monday                    |                                   |
 | Highlight weekends  | on                        |                                   |
+| Recurring dots      | off                       | Year view                         |
 | Adjacent months     | on                        | Days shown in the month view      |
 | Week numbers        | off                       | ISO 8601 or "1 January is week 1" |
 | Tasks and events    | on                        |                                   |
@@ -275,6 +289,7 @@ and ignored.
 | Anniversaries       | on                        |                                   |
 | Anniversary heading | `Anniversaries`           | `Efemérides` in Spanish           |
 | Markers             | five emojis               | Value and label                   |
+| Icon packs folder   | `.obsidian/icons`         | For the icon picker               |
 
 ## Theming
 

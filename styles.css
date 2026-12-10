@@ -183,10 +183,24 @@ settings:
 	background: var(--obsical-weekend-bg);
 }
 
+/* Number and markers flow around the arrow, wrapping as needed. */
 .obsical-day-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
+	display: flow-root;
+	line-height: 1.8em;
+}
+
+.obsical-day-head .obsical-marker {
+	height: 1.8em;
+	margin-right: var(--size-2-1);
+	font-size: var(--font-ui-medium);
+	line-height: 1;
+	vertical-align: top;
+}
+
+.obsical-day-head button.obsical-day-number {
+	display: inline-flex;
+	margin-right: var(--size-2-1);
+	vertical-align: top;
 }
 
 .obsical button.obsical-day-number {
@@ -229,14 +243,6 @@ settings:
 	opacity: 0.45;
 }
 
-.obsical-markers {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--size-2-1);
-	padding: 0 var(--size-2-1);
-	font-size: var(--font-ui-medium);
-}
-
 .obsical-marker {
 	display: inline-flex;
 	align-items: center;
@@ -261,7 +267,7 @@ settings:
 }
 
 .obsical-day-head button.obsical-day-menu {
-	margin-left: auto;
+	float: right;
 }
 
 .obsical-holiday-name {
@@ -384,7 +390,83 @@ settings:
 	white-space: nowrap;
 }
 
-/* Year and decade views */
+/* Year view */
+.obsical-year {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 12em), 1fr));
+	gap: var(--size-4-3);
+}
+
+.obsical-mini-month {
+	min-width: 0;
+}
+
+.obsical button.obsical-mini-title {
+	height: auto;
+	padding: var(--size-2-1) var(--size-2-2);
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+.obsical-mini-grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	font-size: var(--font-ui-smaller);
+	text-align: center;
+}
+
+.obsical-mini-weekday {
+	color: var(--text-faint);
+	text-transform: uppercase;
+}
+
+.obsical button.obsical-mini-day {
+	position: relative;
+	width: 100%;
+	height: 2.2em;
+	padding: 0 0 0.35em;
+	border-radius: var(--radius-s);
+	color: var(--text-muted);
+	font-size: inherit;
+	font-variant-numeric: tabular-nums;
+}
+
+.obsical button.obsical-mini-day.is-off {
+	background: var(--obsical-weekend-bg);
+	color: var(--obsical-weekend-fg);
+	border-radius: 0;
+}
+
+.obsical button.obsical-mini-day:hover {
+	background: var(--background-modifier-hover);
+}
+
+.obsical button.obsical-mini-day.is-today {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-radius: var(--radius-s);
+}
+
+.obsical-mini-day.has-items {
+	font-weight: var(--font-semibold);
+}
+
+.obsical-mini-day.has-items::after {
+	content: '';
+	position: absolute;
+	bottom: 2px;
+	left: calc(50% - 2px);
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: var(--text-accent);
+}
+
+.obsical-mini-day.is-today.has-items::after {
+	background: var(--text-on-accent);
+}
+
+/* Decade view */
 .obsical-periods {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -405,21 +487,6 @@ settings:
 
 .obsical button.obsical-period.is-today {
 	border-color: var(--interactive-accent);
-}
-
-.obsical-period-summary {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: var(--size-4-1);
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
-}
-
-.obsical-total {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--size-2-1);
 }
 
 /* Marker drop-down (appended to the document body) */
@@ -531,11 +598,21 @@ settings:
 	}
 
 	.obsical-day-head {
-		flex-wrap: wrap;
+		line-height: 1.5em;
 	}
 
-	.obsical-markers {
-		padding: 0;
+	.obsical-day-head .obsical-marker {
+		height: 1.5em;
+		margin-right: 1px;
 		font-size: var(--font-ui-smaller);
+	}
+
+	.obsical .obsical-day-head button.obsical-day-number {
+		margin-right: 1px;
+	}
+
+	.obsical-day-head button.obsical-day-menu .svg-icon {
+		width: 12px;
+		height: 12px;
 	}
 }

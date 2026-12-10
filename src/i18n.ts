@@ -8,6 +8,7 @@ const EN = {
 	today: 'Today',
 	week: 'Week',
 	month: 'Month',
+	year: 'Year',
 	zoomOut: 'Zoom out',
 	weekShort: 'W',
 	openWeek: 'Open week {number}',
@@ -15,7 +16,6 @@ const EN = {
 	editMarkers: 'Markers for {date}',
 	noMarkers: 'No markers configured. Add them in the Obsical settings.',
 	invalidLines: 'Obsical ignored these lines: {lines}',
-	markedDays: '{count} marked days',
 	createTitle: 'Create daily note',
 	createMessage: 'There is no note at {path}. Create it?',
 	create: 'Create',
@@ -41,7 +41,7 @@ const EN = {
 	numberingJanuary: 'Week of 1 January is week 1',
 	markersHeading: 'Markers',
 	markersDesc:
-		'Each marker is an emoji, or an icon chosen with the picker (Lucide and Iconify icons).',
+		'Each marker is an emoji or an icon: from your icon packs, Lucide or those added by other plugins.',
 	markerValue: 'Emoji or icon',
 	markerLabel: 'Name',
 	pickIcon: 'Choose an icon',
@@ -92,6 +92,11 @@ const EN = {
 		'Level 2 heading in sheets and daily notes. Example item in a sheet: - 1998-03-14 🎂 Birthday of Ann',
 	oneYear: '{count} year',
 	years: '{count} years',
+	dotRecurringName: 'Dots for recurring items',
+	dotRecurringDesc: 'In the year view, also mark the days that only have recurring items.',
+	iconFolderName: 'Icon packs folder',
+	iconFolderDesc: 'Zip files or folders of SVG icons, as kept by Iconize and similar plugins.',
+	iconError: 'Obsical could not load the icon: {error}',
 	holidaysPathDesc:
 		'Path inside the daily notes folder; {year} is replaced. One item per holiday: - 01-06: Epiphany',
 };
@@ -104,6 +109,7 @@ const ES: Record<StringKey, string> = {
 	today: 'Hoy',
 	week: 'Semana',
 	month: 'Mes',
+	year: 'Año',
 	zoomOut: 'Ampliar periodo',
 	weekShort: 'S',
 	openWeek: 'Abrir la semana {number}',
@@ -111,7 +117,6 @@ const ES: Record<StringKey, string> = {
 	editMarkers: 'Marcadores del {date}',
 	noMarkers: 'No hay marcadores configurados. Añádelos en los ajustes de Obsical.',
 	invalidLines: 'Obsical ha ignorado estas líneas: {lines}',
-	markedDays: '{count} días marcados',
 	createTitle: 'Crear nota diaria',
 	createMessage: 'No existe la nota {path}. ¿Crearla?',
 	create: 'Crear',
@@ -136,7 +141,8 @@ const ES: Record<StringKey, string> = {
 	numberingIso: 'ISO 8601',
 	numberingJanuary: 'La semana del 1 de enero es la 1',
 	markersHeading: 'Marcadores',
-	markersDesc: 'Cada marcador es un emoji o un icono elegido con el selector (Lucide e Iconify).',
+	markersDesc:
+		'Cada marcador es un emoji o un icono: de tus packs, de Lucide o de los que añadan otros plugins.',
 	markerValue: 'Emoji o icono',
 	markerLabel: 'Nombre',
 	pickIcon: 'Elegir un icono',
@@ -187,6 +193,13 @@ const ES: Record<StringKey, string> = {
 		'Encabezado de nivel 2 en las hojas y las notas diarias. Ejemplo de elemento en una hoja: - 1998-03-14 🎂 Cumpleaños de Ana',
 	oneYear: '{count} año',
 	years: '{count} años',
+	dotRecurringName: 'Puntos para las tareas recurrentes',
+	dotRecurringDesc:
+		'En la vista anual, marcar también los días que solo tienen tareas recurrentes.',
+	iconFolderName: 'Carpeta de packs de iconos',
+	iconFolderDesc:
+		'Archivos zip o carpetas de iconos SVG, como los de Iconize y plugins similares.',
+	iconError: 'Obsical no ha podido cargar el icono: {error}',
 	holidaysPathDesc:
 		'Ruta dentro de la carpeta de notas diarias; {year} se sustituye. Un elemento por festivo: - 01-06: Reyes',
 };

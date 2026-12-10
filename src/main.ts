@@ -4,6 +4,7 @@ import { debounce, Plugin } from 'obsidian';
 import { DailyNotes } from './data/daily-notes';
 import { defaultSettings, type ObsicalSettings } from './settings';
 import { type CalendarHost, ObsicalCalendar } from './ui/calendar';
+import { registerIcon } from './ui/icon-svg';
 import { ObsicalSettingTab } from './ui/settings-tab';
 import { parseBlock } from './utils/block-options';
 
@@ -25,6 +26,9 @@ export default class ObsicalPlugin extends Plugin implements CalendarHost {
 	override async onload(): Promise<void> {
 		const stored = (await this.loadData()) as Partial<ObsicalSettings> | null;
 		this.settings = { ...defaultSettings(), ...stored };
+		for (const [id, content] of Object.entries(this.settings.icons)) {
+			registerIcon(this, id, content);
+		}
 		this.addSettingTab(new ObsicalSettingTab(this.app, this));
 		this.registerMarkdownCodeBlockProcessor('obsical', (source, element, context) => {
 			context.addChild(new ObsicalCalendar(element, this, parseBlock(source)));

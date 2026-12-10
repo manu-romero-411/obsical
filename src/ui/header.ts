@@ -66,7 +66,7 @@ export function renderHeader(root: HTMLElement, context: CalendarContext): void 
 	setIcon(next, 'chevron-right');
 
 	const actions = header.createDiv({ cls: 'obsical-actions' });
-	for (const view of ['week', 'month'] as const) {
+	for (const view of ['week', 'month', 'year'] as const) {
 		const active = context.view === view;
 		const cls = active ? 'obsical-switch is-active' : 'obsical-switch';
 		const button = createButton(actions, view, cls, t(view), () => {
@@ -76,7 +76,8 @@ export function renderHeader(root: HTMLElement, context: CalendarContext): void 
 		button.setAttribute('aria-pressed', String(active));
 	}
 	const today = createButton(actions, 'today', 'obsical-today-button', t('today'), () => {
-		context.show(context.view === 'week' ? 'week' : 'month', todayDate());
+		const { view } = context;
+		context.show(view === 'week' || view === 'year' ? view : 'month', todayDate());
 	});
 	today.setText(t('today'));
 }

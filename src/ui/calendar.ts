@@ -9,6 +9,8 @@ import {
 	addDays,
 	addMonths,
 	type CalendarDate,
+	daysInMonth,
+	makeDate,
 	monthWeeks,
 	toIsoDate,
 	todayDate,
@@ -24,7 +26,8 @@ import { renderDayGrid } from './day-grid';
 import { formatDate, withYears } from './dom';
 import { renderHeader } from './header';
 import { MarkerPopover } from './marker-popover';
-import { renderDecade, renderYear } from './period-grid';
+import { renderDecade } from './period-grid';
+import { renderYear } from './year-grid';
 
 export interface CalendarHost {
 	readonly app: App;
@@ -88,10 +91,6 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 
 	private get folder(): string {
 		return this.block.options.folder ?? this.settings.folder;
-	}
-
-	markersOf(date: CalendarDate): string[] {
-		return this.host.notes.markers(date, this.folder);
 	}
 
 	show(view: ViewMode, anchor: CalendarDate = this.anchor): void {
@@ -239,8 +238,7 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 	/** Read everything first and then replace the content at once, to avoid flicker. */
 	private async render(): Promise<void> {
 		const generation = ++this.generation;
-		const days = this.view === 'month' || this.view === 'week';
-		const loaded = days ? await this.loadWeeks() : { weeks: [], invalidRules: [] };
+		const loaded = await this.loadDays(this.visibleDates());
 		if (generation !== this.generation) {
 			return;
 		}
@@ -257,25 +255,43 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 			root.createDiv({ cls: 'obsical-warning', text: t('invalidRules', { lines }) });
 		}
 		renderHeader(root, this);
-		if (days) {
-			renderDayGrid(root, loaded.weeks, this);
-		} else if (this.view === 'year') {
-			renderYear(root, this);
-		} else {
+		if (this.view === 'year') {
+			renderYear(root, loaded.groups, this);
+		} else if (this.view === 'decade') {
 			renderDecade(root, this);
+		} else {
+			renderDayGrid(root, loaded.groups, this);
 		}
 		if (focused) {
 			root.querySelector<HTMLElement>(`[data-focus-key="${focused}"]`)?.focus();
 		}
 	}
 
-	private async loadWeeks(): Promise<{ weeks: DayData[][]; invalidRules: string[] }> {
+	/** Days to draw, grouped by week, or by month in the year view. */
+	private visibleDates(): CalendarDate[][] {
+		const { year, month } = this.anchor;
+		const dates: Record<ViewMode, () => CalendarDate[][]> = {
+			week: () => [weekDays(this.anchor, this.firstDay)],
+			month: () => monthWeeks(year, month, this.firstDay),
+			year: () =>
+				Array.from({ length: 12 }, (_, index) =>
+					Array.from({ length: daysInMonth(year, index + 1) }, (__, day) =>
+						makeDate(year, index + 1, day + 1),
+					),
+				),
+			decade: () => [],
+		};
+		return dates[this.view]();
+	}
+
+	private async loadDays(
+		groups: CalendarDate[][],
+	): Promise<{ groups: DayData[][]; invalidRules: string[] }> {
+		if (groups.length === 0) {
+			return { groups: [], invalidRules: [] };
+		}
 		const { notes } = this.host;
 		const folder = this.folder;
-		const weeks =
-			this.view === 'week'
-				? [weekDays(this.anchor, this.firstDay)]
-				: monthWeeks(this.anchor.year, this.anchor.month, this.firstDay);
 		const showEvents = this.block.options.showEvents ?? this.settings.showEvents;
 		const showHolidays = this.block.options.showHolidays ?? this.settings.showHolidays;
 
@@ -327,7 +343,7 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 			};
 		};
 		return {
-			weeks: await Promise.all(weeks.map((week) => Promise.all(week.map(load)))),
+			groups: await Promise.all(groups.map((group) => Promise.all(group.map(load)))),
 			invalidRules: invalidLines,
 		};
 	}

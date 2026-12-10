@@ -1,43 +1,19 @@
 /** Settings screen. */
 
-import { type App, FuzzySuggestModal, getIconIds, PluginSettingTab, Setting } from 'obsidian';
+import { type App, Notice, PluginSettingTab, Setting } from 'obsidian';
+import { listPackIcons } from '../data/icon-packs';
 import { locale, t } from '../i18n';
 import type ObsicalPlugin from '../main';
 import { DEFAULT_HOLIDAYS_PATH, DEFAULT_PATH_FORMAT, type ObsicalSettings } from '../settings';
 import { todayDate, type Weekday, type WeekNumbering } from '../utils/dates';
 import { ICON_PREFIX, type MarkerDefinition } from '../utils/markers';
+import { type IconChoice, IconPickerModal } from './icon-picker';
+import { iconContent, registerIcon } from './icon-svg';
 import { renderMarker } from './marker-view';
-
-class IconPickerModal extends FuzzySuggestModal<string> {
-	constructor(
-		app: App,
-		private readonly onPick: (icon: string) => void,
-	) {
-		super(app);
-		this.setPlaceholder(t('pickIcon'));
-	}
-
-	getItems(): string[] {
-		return getIconIds();
-	}
-
-	getItemText(item: string): string {
-		return item;
-	}
-
-	override renderSuggestion(match: { item: string; match: unknown }, el: HTMLElement): void {
-		el.addClass('obsical-icon-suggestion');
-		renderMarker(el, `${ICON_PREFIX}${match.item}`);
-		el.createSpan({ text: match.item });
-	}
-
-	onChooseItem(item: string): void {
-		this.onPick(item);
-	}
-}
 
 type BooleanKey =
 	| 'confirmCreate'
+	| 'yearDotRecurring'
 	| 'highlightWeekends'
 	| 'adjacentDays'
 	| 'weekNumbers'
@@ -70,6 +46,46 @@ export class ObsicalSettingTab extends PluginSettingTab {
 
 	private save(): void {
 		void this.plugin.saveSettings();
+	}
+
+	private get defaultIconFolder(): string {
+		return `${this.app.vault.configDir}/icons`;
+	}
+
+	private async pickIcon(marker: MarkerDefinition): Promise<void> {
+		const folder = this.settings.iconFolder || this.defaultIconFolder;
+		try {
+			const packs = await listPackIcons(this.app, folder);
+			new IconPickerModal(this.app, packs, (choice) => {
+				void this.useIcon(marker, choice);
+			}).open();
+		} catch (error) {
+			this.reportIconError(error);
+		}
+	}
+
+	/** Pack icons are copied into the settings, to work without the pack. */
+	private async useIcon(marker: MarkerDefinition, choice: IconChoice): Promise<void> {
+		try {
+			if (choice.pack) {
+				const content = iconContent(await choice.pack.read());
+				if (!content) {
+					throw new Error(choice.label);
+				}
+				this.settings.icons[choice.id] = content;
+				registerIcon(this.plugin, choice.id, content);
+			}
+			marker.value = `${ICON_PREFIX}${choice.id}`;
+			marker.label ||= choice.label.slice(choice.label.lastIndexOf('/') + 1).trim();
+			this.saveAndRedraw();
+		} catch (error) {
+			this.reportIconError(error);
+		}
+	}
+
+	private reportIconError(error: unknown): void {
+		const message = error instanceof Error ? error.message : String(error);
+		new Notice(t('iconError', { error: message }));
 	}
 
 	private displayNotes(): void {
@@ -127,10 +143,10 @@ export class ObsicalSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setName(t('calendarHeading')).setHeading();
 		new Setting(containerEl).setName(t('viewName')).addDropdown((dropdown) =>
 			dropdown
-				.addOptions({ month: t('month'), week: t('week') })
+				.addOptions({ month: t('month'), week: t('week'), year: t('year') })
 				.setValue(this.settings.defaultView)
 				.onChange((value) => {
-					this.settings.defaultView = value === 'week' ? 'week' : 'month';
+					this.settings.defaultView = value as ObsicalSettings['defaultView'];
 					this.save();
 				}),
 		);
@@ -149,6 +165,7 @@ export class ObsicalSettingTab extends PluginSettingTab {
 		});
 
 		this.addToggle('highlightWeekends', t('weekendsName'));
+		this.addToggle('yearDotRecurring', t('dotRecurringName'), t('dotRecurringDesc'));
 		this.addToggle('adjacentDays', t('adjacentName'));
 		this.addToggle('weekNumbers', t('weekNumbersName'));
 		new Setting(containerEl).setName(t('numberingName')).addDropdown((dropdown) =>
@@ -252,6 +269,18 @@ export class ObsicalSettingTab extends PluginSettingTab {
 			.setName(t('markersHeading'))
 			.setDesc(t('markersDesc'))
 			.setHeading();
+		new Setting(containerEl)
+			.setName(t('iconFolderName'))
+			.setDesc(t('iconFolderDesc'))
+			.addText((text) =>
+				text
+					.setPlaceholder(this.defaultIconFolder)
+					.setValue(this.settings.iconFolder)
+					.onChange((value) => {
+						this.settings.iconFolder = value.trim();
+						this.save();
+					}),
+			);
 		this.settings.markers.forEach((marker, index) => {
 			this.displayMarker(marker, index);
 		});
@@ -297,11 +326,7 @@ export class ObsicalSettingTab extends PluginSettingTab {
 				.setIcon('shapes')
 				.setTooltip(t('pickIcon'))
 				.onClick(() => {
-					new IconPickerModal(this.app, (icon) => {
-						marker.value = `${ICON_PREFIX}${icon}`;
-						marker.label ||= icon;
-						this.saveAndRedraw();
-					}).open();
+					void this.pickIcon(marker);
 				}),
 		);
 		this.addMoveButton(row, 'arrow-up', t('moveUp'), index, index - 1);
