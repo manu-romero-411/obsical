@@ -54,7 +54,8 @@ The `continuous` pre-release holds the build of the latest commit.
 The year view shows the twelve months in small. A dot marks the days with
 markers, timed items or anniversaries (recurring items only if enabled in the
 settings), and holidays are shaded. Selecting a day opens its note, and selecting
-a month name opens that month. Hover a day to read what it holds.
+a month name opens that month. Right-click a day (long press on Android) to tick
+its markers without opening it. Hover a day to read what it holds.
 
 Weekends are shaded in grey, days off in orange and holidays in red. A holiday
 stays red on a weekend or on a day off. A day is a day off when it has a marker

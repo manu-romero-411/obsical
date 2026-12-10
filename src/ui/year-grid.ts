@@ -3,6 +3,7 @@
 import type { CalendarDate } from '../utils/dates';
 import { isSameDay, makeDate, toIsoDate, todayDate, weekDays } from '../utils/dates';
 import type { CalendarContext, DayData } from './context';
+import { setContextMenu } from './day-context-menu';
 import { capitalize, createButton, dayTone, formatDate, withYears } from './dom';
 import { yearsSince } from '../utils/holidays';
 import { markerName } from './marker-view';
@@ -30,6 +31,10 @@ function renderDay(grid: HTMLElement, day: DayData, context: CalendarContext): v
 		context.openNote(date, event);
 	});
 	button.dataset.date = iso;
+	setContextMenu(button, () => {
+		const title = formatDate(date, { day: 'numeric', month: 'long', year: 'numeric' });
+		context.openDayMenu(button, day, title);
+	});
 	const tone = dayTone(date, day, context.highlightWeekends);
 	if (tone) {
 		button.addClass(tone);

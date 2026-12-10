@@ -5,6 +5,7 @@ import { DailyNotes } from './data/daily-notes';
 import { listPackIcons } from './data/icon-packs';
 import { defaultSettings, type ObsicalSettings } from './settings';
 import { type CalendarHost, ObsicalCalendar } from './ui/calendar';
+import { registerContextMenus } from './ui/day-context-menu';
 import { registerIcon } from './ui/icon-svg';
 import { setShortcodeLoader } from './ui/marker-view';
 import { ObsicalSettingTab } from './ui/settings-tab';
@@ -33,6 +34,7 @@ export default class ObsicalPlugin extends Plugin implements CalendarHost {
 			registerIcon(this, id, content);
 		}
 		this.loadShortcodes();
+		registerContextMenus(this, this.app);
 		this.addSettingTab(new ObsicalSettingTab(this.app, this));
 		this.registerMarkdownCodeBlockProcessor('obsical', (source, element, context) => {
 			context.addChild(new ObsicalCalendar(element, this, parseBlock(source)));
