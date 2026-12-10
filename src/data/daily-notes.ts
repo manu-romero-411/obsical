@@ -5,7 +5,7 @@ import { DEFAULT_HOLIDAYS_PATH, type ObsicalSettings } from '../settings';
 import { t } from '../i18n';
 import { type CalendarDate, toIsoDate } from '../utils/dates';
 import { type CalendarEvent, parseEvents, parseSectionNames } from '../utils/events';
-import { parseHolidays } from '../utils/holidays';
+import { type Anniversary, parseAnniversaries, parseHolidays } from '../utils/holidays';
 import {
 	type MarkerDefinition,
 	parseMarkerData,
@@ -70,7 +70,52 @@ export class DailyNotes {
 	/** Map from ISO date to holiday name; empty when the year has no file. */
 	async holidays(year: number, folder?: string): Promise<Map<string, string>> {
 		const file = this.app.vault.getFileByPath(this.holidaysPathFor(year, folder));
-		return file ? parseHolidays(await this.app.vault.cachedRead(file), year) : new Map();
+		if (!file) {
+			return new Map();
+		}
+		const content = await this.app.vault.cachedRead(file);
+		return parseHolidays(content, year, this.anniversarySections());
+	}
+
+	/**
+	 * Anniversaries of every yearly sheet, so that writing one once is enough.
+	 * An entry copied to several sheets is taken from the most recent one.
+	 */
+	async anniversaries(folder?: string): Promise<(Anniversary & { file: TFile })[]> {
+		const sections = this.anniversarySections();
+		const found = new Map<string, Anniversary & { file: TFile }>();
+		for (const file of this.holidayFiles(folder)) {
+			const content = await this.app.vault.cachedRead(file);
+			for (const item of parseAnniversaries(content, sections)) {
+				const key = `${item.month}-${item.day} ${item.description.toLocaleLowerCase()}`;
+				found.set(key, { ...item, file });
+			}
+		}
+		return [...found.values()];
+	}
+
+	private anniversarySections(): Set<string> {
+		return parseSectionNames(this.settings().anniversarySections);
+	}
+
+	/** Files matching the holidays path for any year, oldest first. */
+	private holidayFiles(folder = this.settings().folder): TFile[] {
+		const placeholder = 9999;
+		const escaped = this.holidaysPathFor(placeholder, folder).replace(
+			/[.*+?^${}()|[\]\\]/g,
+			'\\$&',
+		);
+		const [first = '', ...rest] = escaped.split(String(placeholder));
+		// Every occurrence of the year in the path must be the same one.
+		const source = rest.reduce(
+			(pattern, part, index) => `${pattern}${index === 0 ? '(\\d{4})' : '\\1'}${part}`,
+			first,
+		);
+		const matcher = new RegExp(`^${source}$`);
+		return this.app.vault
+			.getMarkdownFiles()
+			.filter((file) => matcher.test(file.path))
+			.sort((a, b) => a.path.localeCompare(b.path));
 	}
 
 	recurringPathFor(folder = this.settings().folder): string {

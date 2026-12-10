@@ -4,6 +4,7 @@ import type { TFile } from 'obsidian';
 import type { ObsicalSettings } from '../settings';
 import type { CalendarDate, Weekday } from '../utils/dates';
 import type { CalendarEvent } from '../utils/events';
+import type { Anniversary } from '../utils/holidays';
 import type { RecurringRule } from '../utils/recurrence';
 
 export type ViewMode = 'week' | 'month' | 'year' | 'decade';
@@ -28,6 +29,7 @@ export interface DayData {
 	events: DayItem[];
 	/** Includes the skipped occurrences, so that they can be restored. */
 	occurrences: Occurrence[];
+	anniversaries: (Anniversary & { file: TFile })[];
 	/** Holiday name, possibly empty, or null for a regular day. */
 	holiday: string | null;
 }

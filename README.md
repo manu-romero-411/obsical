@@ -101,25 +101,40 @@ To skip one occurrence, select it and choose **Skip this day only**, or open the
 arrow of that day and uncheck it. Checking it again restores it. Both edit the
 `except` field of the rule.
 
-## Holidays
+## Holidays and anniversaries
 
-Create one file per year, by default `<daily folder>/<year>/_bank_holidays.md`.
+Create one sheet per year, by default `<daily folder>/<year>/_bank_holidays.md`.
 The path is configurable; `{year}` is replaced.
 
 ```markdown
-## National
+# Bank holidays 2026
+
+## Holidays
 
 - 01-01: New Year's Day
 - 01-06: Epiphany
 
-## Local
+## Anniversaries
 
-- 2026-06-24: Saint John
+- 1998-03-14 🎂 Birthday of Ann
+- 1969-07-20 icon:lucide-moon Moon landing
+- 11-02 🔧 Boiler service
 ```
 
-Each list item starting with `MM-DD` or `YYYY-MM-DD` is a holiday; other lines are
-ignored. Holidays are shaded like weekends. Their name is shown in the week view
-and in the tooltip of the day number.
+**Holidays** are the dated list items (`MM-DD` or `YYYY-MM-DD`) outside the
+anniversaries section, so the `Holidays` heading is only for your own order. They
+are shaded like weekends.
+
+**Anniversaries** are the items under the `Anniversaries` heading (`Efemérides` in
+Spanish; configurable): a date, an optional emoji or `icon:<id>`, and a
+description.
+
+- Write each one only once, in the sheet of any year: it appears every year.
+  If you copy a sheet, repeated entries are shown once; to delete one, remove it
+  from every sheet that has it.
+- With a year (`1998-03-14`) it starts that year and shows the years elapsed.
+- 29 February is shown on the 28th in common years.
+- The `anniversaries: false` block parameter hides them.
 
 ## Markers
 

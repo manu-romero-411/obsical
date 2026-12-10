@@ -4,6 +4,7 @@ import { setIcon } from 'obsidian';
 import { t } from '../i18n';
 import { isSameDay, isWeekend, toIsoDate, todayDate, weekNumber } from '../utils/dates';
 import type { CalendarContext, DayData } from './context';
+import { renderAnniversaries } from './anniversary-list';
 import { createButton, formatDate } from './dom';
 import { renderEvents } from './event-list';
 import { markerName, renderMarker } from './marker-view';
@@ -99,6 +100,7 @@ function renderDay(grid: HTMLElement, day: DayData, context: CalendarContext): v
 	if (day.holiday && context.view === 'week') {
 		cell.createDiv({ cls: 'obsical-holiday-name', text: day.holiday });
 	}
+	renderAnniversaries(cell, day, context);
 	const markers = cell.createDiv({ cls: 'obsical-markers' });
 	for (const value of day.markers) {
 		const marker = renderMarker(markers, value);

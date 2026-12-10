@@ -64,9 +64,9 @@ const EN = {
 		'Level 2 headings of the daily note to read, separated by commas. Item format: - Title [time:: 10:00] [duration:: 45m]',
 	maxEventsName: 'Items per day in month view',
 	all: 'All',
-	holidaysHeading: 'Holidays',
+	holidaysHeading: 'Holidays and anniversaries',
 	showHolidaysName: 'Shade holidays',
-	holidaysPathName: 'Holidays file',
+	holidaysPathName: 'Holidays and anniversaries file',
 	defaultRecurringPath: '_recurring',
 	recurringTitle: 'Repeats on this day',
 	recurringItem: 'Recurring',
@@ -78,6 +78,13 @@ const EN = {
 	recurringName: 'Recurring rules file',
 	recurringDesc:
 		'File inside the daily notes folder. Example: - Gym [time:: 18:00] [repeat:: weekly mon, thu]',
+	defaultAnniversarySections: 'Anniversaries',
+	showAnniversariesName: 'Show anniversaries',
+	anniversarySectionsName: 'Anniversaries heading',
+	anniversarySectionsDesc:
+		'Level 2 heading of the holidays file. Example: - 1998-03-14 🎂 Birthday of Ann',
+	oneYear: '{count} year',
+	years: '{count} years',
 	holidaysPathDesc:
 		'Path inside the daily notes folder; {year} is replaced. One item per holiday: - 01-06: Epiphany',
 };
@@ -145,9 +152,9 @@ const ES: Record<StringKey, string> = {
 		'Encabezados de nivel 2 de la nota diaria que se leen, separados por comas. Formato: - Título [time:: 10:00] [duration:: 45m]',
 	maxEventsName: 'Elementos por día en la vista de mes',
 	all: 'Todos',
-	holidaysHeading: 'Festivos',
+	holidaysHeading: 'Festivos y efemérides',
 	showHolidaysName: 'Sombrear festivos',
-	holidaysPathName: 'Archivo de festivos',
+	holidaysPathName: 'Archivo de festivos y efemérides',
 	defaultRecurringPath: '_recurrentes',
 	recurringTitle: 'Se repiten este día',
 	recurringItem: 'Recurrente',
@@ -159,6 +166,13 @@ const ES: Record<StringKey, string> = {
 	recurringName: 'Archivo de reglas recurrentes',
 	recurringDesc:
 		'Archivo dentro de la carpeta de notas diarias. Ejemplo: - Gimnasio [time:: 18:00] [repeat:: semanal lun, jue]',
+	defaultAnniversarySections: 'Efemérides',
+	showAnniversariesName: 'Mostrar efemérides',
+	anniversarySectionsName: 'Encabezado de efemérides',
+	anniversarySectionsDesc:
+		'Encabezado de nivel 2 del archivo de festivos. Ejemplo: - 1998-03-14 🎂 Cumpleaños de Ana',
+	oneYear: '{count} año',
+	years: '{count} años',
 	holidaysPathDesc:
 		'Ruta dentro de la carpeta de notas diarias; {year} se sustituye. Un elemento por festivo: - 01-06: Reyes',
 };

@@ -25,6 +25,25 @@ function splitText(text: string): string[] {
 	});
 }
 
+/** Separate the leading emoji or `icon:<id>` of a text from the rest. */
+export function splitMark(text: string): { mark: string; rest: string } {
+	const value = text.trim();
+	const icon = /^(icon:\S+)\s*(.*)$/.exec(value);
+	if (icon) {
+		return { mark: icon[1] ?? '', rest: icon[2] ?? '' };
+	}
+	const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+	let mark = '';
+	for (const { segment } of segmenter.segment(value)) {
+		// A plain digit is not a mark, although keycap emojis start with one.
+		if (!PICTOGRAPHIC.test(segment)) {
+			break;
+		}
+		mark += segment;
+	}
+	return { mark, rest: value.slice(mark.length).trim() };
+}
+
 /** Read the raw property value, tolerating lists, plain strings and junk. */
 export function parseMarkerData(raw: unknown): string[] {
 	let values: string[] = [];

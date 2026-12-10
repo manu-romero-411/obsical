@@ -16,6 +16,7 @@ import {
 	weekDays,
 } from '../utils/dates';
 import { formatTime } from '../utils/events';
+import { isAnniversaryOn } from '../utils/holidays';
 import { occursOn, type RecurringRule } from '../utils/recurrence';
 import { ConfirmCreateModal } from './confirm-modal';
 import type { CalendarContext, DayData, DayItem, ViewMode } from './context';
@@ -290,6 +291,9 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 			? await notes.recurringRules(folder)
 			: { rules: [], invalidLines: [] };
 		const rulesFile = notes.recurringFile(folder);
+		const showAnniversaries =
+			this.block.options.showAnniversaries ?? this.settings.showAnniversaries;
+		const anniversaries = showAnniversaries ? await notes.anniversaries(folder) : [];
 
 		const load = async (date: CalendarDate): Promise<DayData> => {
 			const file = notes.find(date, folder);
@@ -313,6 +317,7 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 				markers: notes.markers(date, folder),
 				events: [...written, ...repeated].sort((a, b) => a.start - b.start),
 				occurrences,
+				anniversaries: anniversaries.filter((item) => isAnniversaryOn(item, date)),
 				holiday: showHolidays ? (holidays.get(iso) ?? null) : null,
 			};
 		};

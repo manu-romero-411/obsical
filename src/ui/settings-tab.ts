@@ -42,7 +42,8 @@ type BooleanKey =
 	| 'adjacentDays'
 	| 'weekNumbers'
 	| 'showEvents'
-	| 'showHolidays';
+	| 'showHolidays'
+	| 'showAnniversaries';
 
 export class ObsicalSettingTab extends PluginSettingTab {
 	constructor(
@@ -59,6 +60,7 @@ export class ObsicalSettingTab extends PluginSettingTab {
 		this.displayEvents();
 		this.displayRecurring();
 		this.displayHolidays();
+		this.displayAnniversaries();
 		this.displayMarkers();
 	}
 
@@ -214,6 +216,19 @@ export class ObsicalSettingTab extends PluginSettingTab {
 						this.settings.holidaysPath = value.trim();
 						this.save();
 					}),
+			);
+	}
+
+	private displayAnniversaries(): void {
+		this.addToggle('showAnniversaries', t('showAnniversariesName'));
+		new Setting(this.containerEl)
+			.setName(t('anniversarySectionsName'))
+			.setDesc(t('anniversarySectionsDesc'))
+			.addText((text) =>
+				text.setValue(this.settings.anniversarySections).onChange((value) => {
+					this.settings.anniversarySections = value;
+					this.save();
+				}),
 			);
 	}
 

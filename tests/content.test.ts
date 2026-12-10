@@ -7,7 +7,13 @@ import {
 	parseSectionNames,
 	parseTime,
 } from '../src/utils/events';
-import { parseHolidays } from '../src/utils/holidays';
+import {
+	isAnniversaryOn,
+	parseAnniversaries,
+	parseHolidays,
+	yearsSince,
+} from '../src/utils/holidays';
+import { makeDate } from '../src/utils/dates';
 import { parseMarkerData, toggleMarker } from '../src/utils/markers';
 
 test('times and durations', () => {
@@ -72,6 +78,41 @@ test('holidays', () => {
 			['2026-08-15', ''],
 		],
 	);
+});
+
+test('anniversaries are separate from holidays', () => {
+	const sheet = [
+		'# Festivos 2026',
+		'## Festivos',
+		'- 01-01: Año Nuevo',
+		'## Efemérides',
+		'- 1998-03-14 🎂 Cumpleaños de [[Ana]]',
+		'- 07-20: icon:lucide-moon Luna',
+		'- 02-29 Bisiesto',
+		'- 11-02 🔧🔥 3 calderas',
+		'- 02-30 Imposible',
+	].join('\n');
+	const sections = parseSectionNames('Efemérides');
+	assert.deepEqual([...parseHolidays(sheet, 2026, sections).keys()], ['2026-01-01']);
+	const items = parseAnniversaries(sheet, sections);
+	assert.deepEqual(
+		items.map((item) => [item.year, item.mark, item.description]),
+		[
+			[1998, '🎂', 'Cumpleaños de Ana'],
+			[null, 'icon:lucide-moon', 'Luna'],
+			[null, '📅', 'Bisiesto'],
+			[null, '🔧🔥', '3 calderas'],
+		],
+	);
+	const [birthday, , leap] = items;
+	assert.ok(birthday && leap);
+	assert.equal(isAnniversaryOn(birthday, makeDate(1997, 3, 14)), false);
+	assert.equal(isAnniversaryOn(birthday, makeDate(2027, 3, 14)), true);
+	assert.equal(yearsSince(birthday, makeDate(2027, 3, 14)), 29);
+	assert.equal(yearsSince(birthday, makeDate(1998, 3, 14)), null);
+	assert.equal(isAnniversaryOn(leap, makeDate(2027, 2, 28)), true);
+	assert.equal(isAnniversaryOn(leap, makeDate(2028, 2, 28)), false);
+	assert.equal(isAnniversaryOn(leap, makeDate(2028, 2, 29)), true);
 });
 
 test('a marker removed from the settings stays on its days', () => {

@@ -13,6 +13,7 @@ export interface BlockOptions {
 	adjacentDays?: boolean;
 	showEvents?: boolean;
 	showHolidays?: boolean;
+	showAnniversaries?: boolean;
 }
 
 export interface ParsedBlock {
@@ -65,7 +66,12 @@ function lookup<T>(table: Record<string, T>, value: string): T | undefined {
 }
 
 type BooleanOption =
-	'weekNumbers' | 'highlightWeekends' | 'adjacentDays' | 'showEvents' | 'showHolidays';
+	| 'weekNumbers'
+	| 'highlightWeekends'
+	| 'adjacentDays'
+	| 'showEvents'
+	| 'showHolidays'
+	| 'showAnniversaries';
 
 function booleanSetter(key: BooleanOption): Setter {
 	return (options, value) => {
@@ -112,6 +118,7 @@ const SETTERS: Record<string, Setter> = {
 	'adjacent-days': booleanSetter('adjacentDays'),
 	events: booleanSetter('showEvents'),
 	holidays: booleanSetter('showHolidays'),
+	anniversaries: booleanSetter('showAnniversaries'),
 };
 
 /** Accepts `key: value` or `key = value`; blank lines and `#` comments are ignored. */

@@ -344,6 +344,46 @@ settings:
 	color: var(--text-muted);
 }
 
+/* Anniversaries */
+.obsical-anniversaries {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.obsical button.obsical-anniversary {
+	display: flex;
+	align-items: baseline;
+	justify-content: flex-start;
+	gap: var(--size-2-2);
+	width: 100%;
+	height: auto;
+	padding: var(--size-2-1);
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.4;
+	text-align: left;
+	white-space: normal;
+}
+
+.obsical button.obsical-anniversary:hover {
+	background: var(--background-modifier-hover);
+}
+
+.obsical-anniversary-text {
+	min-width: 0;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
+/* One line in the month view; the tooltip and the week view show it all. */
+.obsical-view-month .obsical-anniversary-text {
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 /* Year and decade views */
 .obsical-periods {
 	display: grid;
@@ -444,6 +484,15 @@ settings:
 	.obsical-view-week .obsical-day-name {
 		display: inline;
 		margin-left: var(--size-4-1);
+	}
+
+	.obsical-view-month .obsical-anniversary-text {
+		display: none;
+	}
+
+	.obsical-view-month button.obsical-anniversary {
+		justify-content: center;
+		padding: 0;
 	}
 
 	/* Month cells are too small for titles: only the start times remain. */

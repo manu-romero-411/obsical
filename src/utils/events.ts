@@ -72,7 +72,7 @@ export function formatDuration(minutes: number): string {
 }
 
 /** Reduce inline Markdown to the text a reader would see. */
-function plainText(markdown: string): string {
+export function plainText(markdown: string): string {
 	return markdown
 		.replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
 		.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')

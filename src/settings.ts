@@ -24,6 +24,9 @@ export interface ObsicalSettings {
 	showHolidays: boolean;
 	/** Path inside the daily notes folder; `{year}` is replaced. */
 	holidaysPath: string;
+	showAnniversaries: boolean;
+	/** Comma separated headings of the holidays file that hold anniversaries. */
+	anniversarySections: string;
 	/** File with the recurring rules, inside the daily notes folder. */
 	recurringPath: string;
 }
@@ -57,5 +60,7 @@ export function defaultSettings(): ObsicalSettings {
 		showHolidays: true,
 		holidaysPath: DEFAULT_HOLIDAYS_PATH,
 		recurringPath: t('defaultRecurringPath'),
+		showAnniversaries: true,
+		anniversarySections: t('defaultAnniversarySections'),
 	};
 }
