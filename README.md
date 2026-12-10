@@ -22,9 +22,12 @@ The interface is available in English and Spanish, following the app language.
 
 ## Installation
 
-Obsidian 1.8.7 or later is required. Copy `main.js`, `manifest.json` and
-`styles.css` to `<vault>/.obsidian/plugins/obsical/`, reload Obsidian and enable
-**Obsical** under **Settings → Community plugins**.
+Obsidian 1.8.7 or later is required. Download `obsical-<version>.zip` from the
+[releases](https://github.com/manu-romero-411/obsical/releases), unzip it in
+`<vault>/.obsidian/plugins/`, reload Obsidian and enable **Obsical** under
+**Settings → Community plugins**.
+
+The `continuous` pre-release holds the build of the latest commit.
 
 ## Quick start
 
@@ -290,8 +293,11 @@ npm test
 ```
 
 Sources are organized in `src/utils` (parsers and date logic, without Obsidian
-imports), `src/data` (vault access) and `src/ui` (views and settings). To release,
-run `npm version patch` and push the tag.
+imports), `src/data` (vault access) and `src/ui` (views and settings).
+
+Every push to `main` publishes the `continuous` pre-release. To publish a release,
+run `npm version patch` (or `minor`, `major`) and `git push --follow-tags`: the
+tag must match the version in `manifest.json`.
 
 The settings screen uses the classic `display()` API to support Obsidian 1.8.7,
 so its options do not appear in the settings search of Obsidian 1.13 and later.

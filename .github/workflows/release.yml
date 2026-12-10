@@ -1,50 +1,107 @@
-name: Release Obsidian plugin
+name: Release
+
+# A push to main publishes the continuous pre-release (tag "continuous", made
+# again on each push). A version tag (1.2.0 or v1.2.0) publishes a release of it;
+# it must match the version in manifest.json. Run by hand, it only builds.
 
 on:
     push:
+        branches: [main]
         tags:
-            - '*'
+            - '[0-9]*'
+            - 'v[0-9]*'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release-${{ github.ref }}
+    cancel-in-progress: false
 
 jobs:
     build:
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-            id-token: write
-            attestations: write
+        runs-on: ubuntu-24.04
+        outputs:
+            version: ${{ steps.version.outputs.version }}
         steps:
-            - uses: actions/checkout@v6
+            - name: Check out (with tags, for version detection)
+              uses: actions/checkout@v6
+              with:
+                  fetch-depth: 0
 
             - name: Use Node.js
               uses: actions/setup-node@v6
               with:
                   node-version: 24
-                  cache: 'npm'
+                  cache: npm
 
-            - name: Build plugin
+            - name: Choose the version
+              id: version
               run: |
-                  npm ci
+                  if [[ "${GITHUB_REF_TYPE}" == tag ]]; then
+                      version="$(.github/scripts/version.sh tag "${GITHUB_REF_NAME}")"
+                  else
+                      version="$(.github/scripts/version.sh continuous)"
+                  fi
+                  echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Build, lint and test
+              run: |
                   npm run build
+                  npm run lint
+                  npm test
 
-            - name: Check for optional styles
-              id: styles
-              run: |
-                  [ -f styles.css ] && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
+            - name: Package the plugin
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: .github/scripts/package.sh "${VERSION}" dist
+
+            - name: Upload the packages
+              uses: actions/upload-artifact@v7
+              with:
+                  name: obsical-dist
+                  path: dist/
+                  if-no-files-found: error
+
+    publish:
+        if: github.event_name == 'push'
+        needs: build
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+            id-token: write
+            attestations: write
+        concurrency:
+            group: publish-${{ github.repository }}
+            cancel-in-progress: false
+        steps:
+            - name: Check out (for the publishing script only)
+              uses: actions/checkout@v6
+              with:
+                  sparse-checkout: .github/scripts
+
+            - name: Download the packages
+              uses: actions/download-artifact@v8
+              with:
+                  name: obsical-dist
+                  path: dist
 
             - name: Attest build provenance
               uses: actions/attest@v4
               with:
-                  subject-path: |
-                      main.js
-                      ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+                  subject-path: dist/*
 
-            - name: Create release
+            - name: Publish
               env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ needs.build.outputs.version }}
               run: |
-                  tag="${GITHUB_REF#refs/tags/}"
-
-                  gh release create "$tag" \
-                    --title="$tag" \
-                    --draft \
-                    main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+                  if [[ "${GITHUB_REF_TYPE}" == tag ]]; then
+                      .github/scripts/publish-release.sh tag "${GITHUB_REF_NAME}" dist
+                  else
+                      .github/scripts/publish-release.sh continuous dist "${VERSION}"
+                  fi
