@@ -39,10 +39,15 @@ export interface ObsicalSettings {
 	anniversarySections: string;
 	/** File with the recurring rules, inside the daily notes folder. */
 	recurringPath: string;
+	/** Note of each year with the rules for days off; `{year}` is replaced. */
+	rulesPath: string;
+	/** Comma separated headings of that note that hold the rules. */
+	rulesSections: string;
 }
 
 export const DEFAULT_PATH_FORMAT = 'YYYY/MM/DD';
 export const DEFAULT_HOLIDAYS_PATH = '{year}/_bank_holidays';
+export const DEFAULT_RULES_PATH = '{year}/{year}';
 
 /** Built on demand so that the default names follow the app language. */
 export function defaultSettings(): ObsicalSettings {
@@ -77,5 +82,7 @@ export function defaultSettings(): ObsicalSettings {
 		holidaySections: t('defaultHolidaySections'),
 		showAnniversaries: true,
 		anniversarySections: t('defaultAnniversarySections'),
+		rulesPath: DEFAULT_RULES_PATH,
+		rulesSections: t('defaultRulesSections'),
 	};
 }

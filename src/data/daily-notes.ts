@@ -1,8 +1,9 @@
 /** Access to the daily notes of the vault. */
 
 import { type App, moment, normalizePath, TFile } from 'obsidian';
-import { DEFAULT_HOLIDAYS_PATH, type ObsicalSettings } from '../settings';
+import { DEFAULT_HOLIDAYS_PATH, DEFAULT_RULES_PATH, type ObsicalSettings } from '../settings';
 import { t } from '../i18n';
+import { type MarkedDay, parseAllowances, type ParsedAllowances } from '../utils/allowance';
 import { type CalendarDate, parseIsoDate, toIsoDate } from '../utils/dates';
 import { type CalendarEvent, parseEvents, parseSectionNames } from '../utils/events';
 import { parseNoteAnniversaries, parseSheet, type SheetScope } from '../utils/holidays';
@@ -97,7 +98,7 @@ export class DailyNotes {
 		const global = this.app.vault.getFileByPath(this.globalSheetPathFor(folder));
 		const wanted = [
 			...(global ? [{ year: null, file: global }] : []),
-			...this.yearlySheets(folder),
+			...this.filesByYear(this.yearlyTemplate(), folder),
 		];
 		const loaded: LoadedSheet[] = [];
 		for (const { year, file } of wanted) {
@@ -105,6 +106,48 @@ export class DailyNotes {
 			loaded.push({ year, file, sheet });
 		}
 		return loaded;
+	}
+
+	/** Path of the yearly sheet of holidays and anniversaries. */
+	sheetPathFor(year: number, folder = this.settings().folder): string {
+		const configured = this.yearlyTemplate().replaceAll('{year}', String(year));
+		return normalizePath(`${folder}/${configured.replace(/\.md$/i, '')}.md`);
+	}
+
+	/** Open an existing file, or create it with that content. */
+	ensureFile(path: string, content: string): Promise<TFile> {
+		return this.enqueue(async () => {
+			const existing = this.app.vault.getFileByPath(path);
+			if (existing) {
+				return existing;
+			}
+			await this.createFolders(path);
+			return this.app.vault.create(path, content);
+		});
+	}
+
+	/** Rules for days off found in the notes of the years. */
+	async allowances(folder?: string): Promise<(ParsedAllowances & { year: number })[]> {
+		const sections = parseSectionNames(this.settings().rulesSections);
+		const template = this.settings().rulesPath.trim() || DEFAULT_RULES_PATH;
+		const found: (ParsedAllowances & { year: number })[] = [];
+		for (const { year, file } of this.filesByYear(template, folder)) {
+			if (year !== null && this.hasSection(file, sections)) {
+				const content = await this.app.vault.cachedRead(file);
+				found.push({ year, ...parseAllowances(content, sections, year) });
+			}
+		}
+		return found;
+	}
+
+	/** Every daily note that has markers. */
+	markedDays(folder = this.settings().folder): MarkedDay[] {
+		return this.app.vault.getMarkdownFiles().flatMap((file) => {
+			const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
+			const values = parseMarkerData(frontmatter?.[PROPERTY_NAME]);
+			const date = values.length > 0 ? this.dateOf(file, folder) : null;
+			return date ? [{ date, values }] : [];
+		});
 	}
 
 	recurringPathFor(folder = this.settings().folder): string {
@@ -179,9 +222,15 @@ export class DailyNotes {
 		});
 	}
 
-	/** Files matching the yearly sheet path. Without {year} it applies to every year. */
-	private yearlySheets(folder = this.settings().folder): { year: number | null; file: TFile }[] {
-		const configured = this.settings().holidaysPath.trim() || DEFAULT_HOLIDAYS_PATH;
+	private yearlyTemplate(): string {
+		return this.settings().holidaysPath.trim() || DEFAULT_HOLIDAYS_PATH;
+	}
+
+	/** Files matching a path template. Without {year} it applies to every year. */
+	private filesByYear(
+		configured: string,
+		folder = this.settings().folder,
+	): { year: number | null; file: TFile }[] {
 		const path = normalizePath(`${folder}/${configured.replace(/\.md$/i, '')}.md`);
 		const source = path
 			.split('{year}')

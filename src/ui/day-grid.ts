@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { isSameDay, isWeekend, toIsoDate, todayDate, weekNumber } from '../utils/dates';
 import type { CalendarContext, DayData } from './context';
 import { renderAnniversaries } from './anniversary-list';
-import { createButton, formatDate } from './dom';
+import { createButton, dayTone, formatDate } from './dom';
 import { renderEvents } from './event-list';
 import { markerName, renderMarker } from './marker-view';
 
@@ -57,11 +57,12 @@ function renderWeekNumber(
 function renderDay(grid: HTMLElement, day: DayData, context: CalendarContext): void {
 	const { date } = day;
 	const outside = context.view === 'month' && date.month !== context.anchor.month;
-	// Weekends and holidays share one style, so overlapping them changes nothing.
-	const off = (context.highlightWeekends && isWeekend(date)) || day.holiday !== null;
+	const tone = dayTone(date, day, context.highlightWeekends);
 	const cell = grid.createDiv({ cls: 'obsical-day' });
 	cell.toggleClass('is-outside', outside);
-	cell.toggleClass('is-off', off);
+	if (tone) {
+		cell.addClass(tone);
+	}
 	if (outside && !context.adjacentDays) {
 		return;
 	}

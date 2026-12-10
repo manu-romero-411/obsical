@@ -32,6 +32,8 @@ export interface DayData {
 	anniversaries: (Anniversary & { file: TFile })[];
 	/** Holiday name, possibly empty, or null for a regular day. */
 	holiday: string | null;
+	/** Whether it has a marker for days off. */
+	vacation: boolean;
 }
 
 export interface CalendarContext {
@@ -44,6 +46,8 @@ export interface CalendarContext {
 	readonly adjacentDays: boolean;
 	show(view: ViewMode, anchor?: CalendarDate): void;
 	shift(direction: 1 | -1): void;
+	/** Open the sheet of holidays of a year, or the global one for null. */
+	openSheet(year: number | null, event: MouseEvent): void;
 	openNote(date: CalendarDate, event: MouseEvent): void;
 	openEvent(file: TFile, line: number, event: MouseEvent | KeyboardEvent): void;
 	openRecurringMenu(anchor: HTMLElement, item: DayItem, date: CalendarDate): void;

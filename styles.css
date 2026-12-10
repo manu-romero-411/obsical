@@ -5,8 +5,8 @@ id: obsical
 settings:
   -
     id: obsical-weekend-background
-    title: Weekend and holiday background
-    title.es: Fondo de fines de semana y festivos
+    title: Weekend background
+    title.es: Fondo de los fines de semana
     type: variable-themed-color
     format: hex
     opacity: true
@@ -14,10 +14,28 @@ settings:
     default-dark: '#'
   -
     id: obsical-weekend-color
-    title: Weekend and holiday text color
-    title.es: Color del texto de fines de semana y festivos
+    title: Weekend text color
+    title.es: Color del texto de los fines de semana
     type: variable-themed-color
     format: hex
+    default-light: '#'
+    default-dark: '#'
+  -
+    id: obsical-holiday-background
+    title: Holiday background
+    title.es: Fondo de los festivos
+    type: variable-themed-color
+    format: hex
+    opacity: true
+    default-light: '#'
+    default-dark: '#'
+  -
+    id: obsical-vacation-background
+    title: Days off background
+    title.es: Fondo de las vacaciones
+    type: variable-themed-color
+    format: hex
+    opacity: true
     default-light: '#'
     default-dark: '#'
   -
@@ -53,6 +71,14 @@ settings:
 	--obsical-weekend-bg: var(--obsical-weekend-background, var(--background-secondary));
 	--obsical-weekend-fg: var(--obsical-weekend-color, var(--text-accent));
 	--obsical-electric: var(--obsical-event-color, #0057ff);
+	--obsical-holiday-bg: var(
+		--obsical-holiday-background,
+		rgba(var(--color-red-rgb, 233, 49, 71), 0.15)
+	);
+	--obsical-vacation-bg: var(
+		--obsical-vacation-background,
+		rgba(var(--color-orange-rgb, 236, 117, 0), 0.15)
+	);
 
 	container-type: inline-size;
 	font-size: var(--font-ui-small);
@@ -115,6 +141,14 @@ settings:
 .obsical-warning {
 	margin-bottom: var(--size-4-2);
 	color: var(--text-warning);
+}
+
+.obsical-alert {
+	margin-bottom: var(--size-4-2);
+	padding: var(--size-4-1) var(--size-4-2);
+	border-left: 3px solid var(--text-error);
+	background: rgba(var(--color-red-rgb, 233, 49, 71), 0.1);
+	color: var(--text-error);
 }
 
 /* Leave room for the "edit block" button of Live Preview. */
@@ -183,6 +217,14 @@ settings:
 	background: var(--obsical-weekend-bg);
 }
 
+.obsical-day.is-holiday {
+	background: var(--obsical-holiday-bg);
+}
+
+.obsical-day.is-vacation {
+	background: var(--obsical-vacation-bg);
+}
+
 /* Number and markers flow around the arrow, wrapping as needed. */
 .obsical-day-head {
 	display: flow-root;
@@ -224,6 +266,14 @@ settings:
 
 .obsical .is-off button.obsical-day-number {
 	color: var(--obsical-weekend-fg);
+}
+
+.obsical .is-holiday button.obsical-day-number {
+	color: var(--color-red, #e93147);
+}
+
+.obsical .is-vacation button.obsical-day-number {
+	color: var(--color-orange, #ec7500);
 }
 
 .obsical .is-today button.obsical-day-number {
@@ -278,7 +328,7 @@ settings:
 
 .obsical-holiday-name {
 	padding: 0 var(--size-2-1);
-	color: var(--obsical-weekend-fg);
+	color: var(--color-red, #e93147);
 	font-size: var(--font-ui-smaller);
 }
 
@@ -468,6 +518,18 @@ settings:
 .obsical button.obsical-mini-day.is-off {
 	background: var(--obsical-weekend-bg);
 	color: var(--obsical-weekend-fg);
+	border-radius: 0;
+}
+
+.obsical button.obsical-mini-day.is-holiday {
+	background: var(--obsical-holiday-bg);
+	color: var(--color-red, #e93147);
+	border-radius: 0;
+}
+
+.obsical button.obsical-mini-day.is-vacation {
+	background: var(--obsical-vacation-bg);
+	color: var(--color-orange, #ec7500);
 	border-radius: 0;
 }
 

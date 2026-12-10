@@ -16,6 +16,7 @@ The interface is available in English and Spanish, following the app language.
 - [Tasks and events](#tasks-and-events)
 - [Recurring items](#recurring-items)
 - [Holidays and anniversaries](#holidays-and-anniversaries)
+- [Rules for days off](#rules-for-days-off)
 - [Settings](#settings)
 - [Theming](#theming)
 - [Development](#development)
@@ -47,11 +48,19 @@ The `continuous` pre-release holds the build of the latest commit.
 - A week number opens that week.
 - A day number opens its note, creating it if needed.
 - The arrow next to a day opens its checklist of markers and recurring items.
+- The heart calendar button opens the holiday sheet of the year on screen, and the
+  globe button the global one. A missing sheet is created with its headings.
 
 The year view shows the twelve months in small. A dot marks the days with
 markers, timed items or anniversaries (recurring items only if enabled in the
-settings), and holidays are shaded. Selecting a day opens its week, and selecting
+settings), and holidays are shaded. Selecting a day opens its note, and selecting
 a month name opens that month. Hover a day to read what it holds.
+
+Weekends are shaded in grey, days off in orange and holidays in red. A holiday
+stays red on a weekend or on a day off. A day is a day off when it has a marker
+named `vacation`, `holiday`, `PTO`, `day off`, `time off`, `annual leave`,
+`vacaciones`, `vacas`, `día libre`, `asuntos propios` or similar, ignoring case
+and accents.
 
 Markers are shown next to the day number and wrap as needed. In narrow panes the week turns
 into a vertical list, and the month view only shows start times and the emojis of
@@ -91,6 +100,7 @@ Daily/
 ├── _global_holidays.md      Holidays and anniversaries of every year
 ├── _recurring.md            Rules of the recurring items
 └── 2026/
+    ├── 2026.md              Rules for the days off of 2026
     ├── _bank_holidays.md    Holidays of 2026, anniversaries from 2026 on
     └── 12/
         └── 10.md            A daily note
@@ -242,7 +252,7 @@ Yearly sheet:
 - An anniversary of a yearly sheet without a year counts from the year of that
   sheet. In the global sheet, no year means no count.
 - In the holidays of a yearly sheet, items dated in another year are ignored.
-- Holidays are shaded like weekends. Their name is shown in the week view and in
+- Holidays are shaded in red. Their name is shown in the week view and in
   the tooltip of the day number.
 - An anniversary on 29 February is shown on the 28th in common years.
 - Items before the first level 2 heading count as holidays. Items under any other
@@ -268,6 +278,50 @@ years. `[year:: 1998]` (or `[año:: 1998]`) counts from an earlier year, althoug
 nothing is shown before the date of the note. Indented items are taken as details
 and ignored.
 
+## Rules for days off
+
+Write them in the note of the year, `<year>/<year>.md`, which also works as the
+folder note of that year. Broken rules are shown in red above the calendar;
+nothing is ever blocked.
+
+```markdown
+## Rules
+
+### 🌴 Vacation
+
+- total: 27
+- window: 13
+- july-august: min 15
+- december: max 5
+- each month: max 10
+```
+
+| Item                  | Meaning                                                   |
+| --------------------- | --------------------------------------------------------- |
+| `total: 27`           | Days available for that year                              |
+| `window: 13`          | Months from 1 January to take them (default 12)           |
+| `count: natural`      | Count weekends and holidays too (default: `working`)      |
+| `july: max 10`        | `min` or `max` in one month                               |
+| `july-august: min 15` | In a range; `december-january` ends in the following year |
+| `each month: max 10`  | In every month of the window, one at a time               |
+
+Spanish words work too: `plazo`, `cómputo: laborables` or `naturales`,
+`julio-agosto: mínimo 15` and `cada mes`.
+
+The level 3 heading says which markers the rules are about: begin it with one or
+more emojis, `icon:<id>` or shortcodes. A heading without them applies to the
+marker with that name, or else to every marker for days off, as do items written
+without a heading. Use one heading for each separate balance.
+
+How days are counted:
+
+- Marked days count whether they are past or planned.
+- With a window longer than 12 months, a day of January spends first what is left
+  of the previous year.
+- A maximum warns as soon as it is exceeded. A minimum warns when its period is
+  over, or when the days left in the total can no longer fill it.
+- Days left when the window ends are reported too.
+
 ## Settings
 
 | Setting             | Default                   | Notes                             |
@@ -292,6 +346,8 @@ and ignored.
 | Holidays heading    | `Holidays, Bank holidays` | `Festivos` in Spanish             |
 | Anniversaries       | on                        |                                   |
 | Anniversary heading | `Anniversaries`           | `Efemérides` in Spanish           |
+| Note of the year    | `{year}/{year}`           | Rules for days off                |
+| Rules heading       | `Rules`                   | `Reglas` in Spanish               |
 | Markers             | five emojis               | Value and label                   |
 | Icon packs folder   | `.obsidian/icons`         | For the icon picker               |
 
@@ -299,7 +355,8 @@ and ignored.
 
 The calendar uses Obsidian CSS variables, so themes apply; the time capsules use
 their own electric blue. With the Style Settings plugin you can change the shading
-of weekends and holidays, the grid lines, the capsule color and the day height.
+of weekends, holidays and days off, the grid lines, the capsule color and the day
+height.
 
 ## Development
 

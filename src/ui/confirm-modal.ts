@@ -1,4 +1,4 @@
-/** Confirmation dialog shown before creating a daily note. */
+/** Confirmation dialog shown before creating a note. */
 
 import { type App, Modal, Setting } from 'obsidian';
 import { t } from '../i18n';
@@ -8,12 +8,13 @@ export class ConfirmCreateModal extends Modal {
 		app: App,
 		private readonly path: string,
 		private readonly onConfirm: () => void,
+		private readonly title = t('createTitle'),
 	) {
 		super(app);
 	}
 
 	override onOpen(): void {
-		this.setTitle(t('createTitle'));
+		this.setTitle(this.title);
 		this.contentEl.createEl('p', { text: t('createMessage', { path: this.path }) });
 		new Setting(this.contentEl)
 			.addButton((button) =>

@@ -122,12 +122,15 @@ export interface ListLine {
 	source: string;
 	/** Level 2 heading the item is under, lower-cased, or null. */
 	section: string | null;
+	/** Level 3 heading the item is under, as written, or null. */
+	group: string | null;
 }
 
 /** List items of a note, skipping fenced code blocks. */
 export function listLines(content: string): ListLine[] {
 	const items: ListLine[] = [];
 	let section: string | null = null;
+	let group: string | null = null;
 	let fence = '';
 	content.split(/\r?\n/).forEach((source, line) => {
 		const marker = FENCE.exec(source)?.[1];
@@ -147,12 +150,16 @@ export function listLines(content: string): ListLine[] {
 			const level = heading[1]?.length ?? 0;
 			if (level <= 2) {
 				section = level === 2 ? (heading[2] ?? '').toLocaleLowerCase() : null;
+				group = null;
+			} else if (level === 3) {
+				group = heading[2] ?? '';
 			}
 			return;
 		}
 		const item = LIST_ITEM.exec(source);
 		if (item) {
-			items.push({ text: item[2] ?? '', status: item[1] ?? ' ', line, source, section });
+			const text = item[2] ?? '';
+			items.push({ text, status: item[1] ?? ' ', line, source, section, group });
 		}
 	});
 	return items;

@@ -1,7 +1,7 @@
 /** Small DOM and formatting helpers shared by the renderers. */
 
 import { locale, t } from '../i18n';
-import type { CalendarDate } from '../utils/dates';
+import { type CalendarDate, isWeekend } from '../utils/dates';
 
 export function toUtcDate(date: CalendarDate): Date {
 	return new Date(Date.UTC(date.year, date.month - 1, date.day));
@@ -23,6 +23,21 @@ export function withYears(text: string, years: number | null): string {
 	}
 	const elapsed = `(${t(years === 1 ? 'oneYear' : 'years', { count: years })})`;
 	return text === '' ? elapsed : `${text} ${elapsed}`;
+}
+
+/** Class that shades a day: holidays win over days off, and these over weekends. */
+export function dayTone(
+	date: CalendarDate,
+	day: { holiday: string | null; vacation: boolean },
+	highlightWeekends: boolean,
+): string | null {
+	if (day.holiday !== null) {
+		return 'is-holiday';
+	}
+	if (day.vacation) {
+		return 'is-vacation';
+	}
+	return highlightWeekends && isWeekend(date) ? 'is-off' : null;
 }
 
 /** A button that does not let the click reach the editor underneath. */

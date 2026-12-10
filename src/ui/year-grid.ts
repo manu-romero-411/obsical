@@ -1,9 +1,9 @@
 /** Year view: twelve small months with a dot under the days that hold something. */
 
 import type { CalendarDate } from '../utils/dates';
-import { isSameDay, isWeekend, makeDate, toIsoDate, todayDate, weekDays } from '../utils/dates';
+import { isSameDay, makeDate, toIsoDate, todayDate, weekDays } from '../utils/dates';
 import type { CalendarContext, DayData } from './context';
-import { capitalize, createButton, formatDate, withYears } from './dom';
+import { capitalize, createButton, dayTone, formatDate, withYears } from './dom';
 import { yearsSince } from '../utils/holidays';
 import { markerName } from './marker-view';
 
@@ -25,12 +25,15 @@ function renderDay(grid: HTMLElement, day: DayData, context: CalendarContext): v
 	const readable = formatDate(date, { day: 'numeric', month: 'long' });
 	const label = [readable, day.holiday, ...items].filter(Boolean).join(' · ');
 	const iso = toIsoDate(date);
-	const button = createButton(grid, `d${iso}`, 'obsical-plain obsical-mini-day', label, () => {
-		context.show('week', date);
+	const cls = 'obsical-plain obsical-mini-day';
+	const button = createButton(grid, `d${iso}`, cls, label, (event) => {
+		context.openNote(date, event);
 	});
 	button.dataset.date = iso;
-	const off = (context.highlightWeekends && isWeekend(date)) || day.holiday !== null;
-	button.toggleClass('is-off', off);
+	const tone = dayTone(date, day, context.highlightWeekends);
+	if (tone) {
+		button.addClass(tone);
+	}
 	button.toggleClass('is-today', isSameDay(date, todayDate()));
 	button.toggleClass('has-items', items.length > 0);
 	button.createSpan({ text: String(date.day) });

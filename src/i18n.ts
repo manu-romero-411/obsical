@@ -99,6 +99,25 @@ const EN = {
 	iconError: 'Obsical could not load the icon: {error}',
 	holidaysPathDesc:
 		'Path inside the daily notes folder; {year} is replaced. One item per holiday: - 01-06: Epiphany',
+	openYearSheet: 'Holidays of {year}',
+	openGlobalSheet: 'Holidays of every year',
+	createSheetTitle: 'Create holiday sheet',
+	yearSheetTitle: 'Holidays {year}',
+	globalSheetTitle: 'Every year',
+	rulesHeading: 'Rules for days off',
+	rulesDesc:
+		'Markers named vacation, holiday, PTO, day off and similar are shaded in orange. Rules only warn, they never block.',
+	rulesPathName: 'Note of the year',
+	rulesPathDesc: 'Path inside the daily notes folder; {year} is replaced.',
+	rulesSectionsName: 'Rules heading',
+	rulesSectionsDesc: 'Level 2 heading of that note. Example item: - total: 27',
+	defaultRulesSections: 'Rules',
+	daysOff: 'Days off',
+	invalidAllowances: 'Rules for days off not understood: {lines}',
+	overTotal: '{year} · {title}: {amount} days taken out of {limit}',
+	expired: '{year} · {title}: time is over, days not taken: {amount}',
+	overMax: '{year} · {title}: days taken in {period}: {amount} (maximum {limit})',
+	underMin: '{year} · {title}: days taken in {period}: {amount} (minimum {limit})',
 };
 
 export type StringKey = keyof typeof EN;
@@ -202,6 +221,25 @@ const ES: Record<StringKey, string> = {
 	iconError: 'Obsical no ha podido cargar el icono: {error}',
 	holidaysPathDesc:
 		'Ruta dentro de la carpeta de notas diarias; {year} se sustituye. Un elemento por festivo: - 01-06: Reyes',
+	openYearSheet: 'Festivos de {year}',
+	openGlobalSheet: 'Festivos generales',
+	createSheetTitle: 'Crear hoja de festivos',
+	yearSheetTitle: 'Festivos {year}',
+	globalSheetTitle: 'Todos los años',
+	rulesHeading: 'Reglas de vacaciones',
+	rulesDesc:
+		'Los marcadores llamados vacaciones, holiday, PTO, día libre y similares se sombrean en naranja. Las reglas solo avisan, nunca impiden nada.',
+	rulesPathName: 'Nota del año',
+	rulesPathDesc: 'Ruta dentro de la carpeta de notas diarias; {year} se sustituye.',
+	rulesSectionsName: 'Encabezado de las reglas',
+	rulesSectionsDesc: 'Encabezado de nivel 2 de esa nota. Ejemplo de elemento: - total: 27',
+	defaultRulesSections: 'Reglas',
+	daysOff: 'Vacaciones',
+	invalidAllowances: 'Reglas de vacaciones no entendidas: {lines}',
+	overTotal: '{year} · {title}: {amount} días cogidos de {limit}',
+	expired: '{year} · {title}: plazo terminado, días sin coger: {amount}',
+	overMax: '{year} · {title}: días cogidos en {period}: {amount} (máximo {limit})',
+	underMin: '{year} · {title}: días cogidos en {period}: {amount} (mínimo {limit})',
 };
 
 export function locale(): string {

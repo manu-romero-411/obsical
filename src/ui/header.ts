@@ -66,6 +66,17 @@ export function renderHeader(root: HTMLElement, context: CalendarContext): void 
 	setIcon(next, 'chevron-right');
 
 	const actions = header.createDiv({ cls: 'obsical-actions' });
+	const { year } = context.anchor;
+	const sheets = [
+		{ key: 'sheet', icon: 'calendar-heart', label: t('openYearSheet', { year }), target: year },
+		{ key: 'global-sheet', icon: 'globe', label: t('openGlobalSheet'), target: null },
+	];
+	for (const { key, icon, label: name, target } of sheets) {
+		const button = createButton(actions, key, 'clickable-icon', name, (event) => {
+			context.openSheet(target, event);
+		});
+		setIcon(button, icon);
+	}
 	for (const view of ['week', 'month', 'year'] as const) {
 		const active = context.view === view;
 		const cls = active ? 'obsical-switch is-active' : 'obsical-switch';

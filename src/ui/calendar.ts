@@ -1,7 +1,7 @@
 /** Controller of the calendar rendered in place of an `obsical` code block. */
 
 import { type App, Keymap, MarkdownRenderChild, Menu, Notice, type TFile } from 'obsidian';
-import type { DailyNotes } from '../data/daily-notes';
+import type { DailyNotes, LoadedSheet } from '../data/daily-notes';
 import { t } from '../i18n';
 import type { ObsicalSettings } from '../settings';
 import type { ParsedBlock } from '../utils/block-options';
@@ -20,6 +20,8 @@ import {
 import { formatTime } from '../utils/events';
 import { anniversariesOn, holidaysOn, type SheetEntry, yearsSince } from '../utils/holidays';
 import { occursOn, type RecurringRule } from '../utils/recurrence';
+import { markKey, vacationMarks } from '../utils/vacations';
+import { loadAlerts } from './alerts';
 import { ConfirmCreateModal } from './confirm-modal';
 import type { CalendarContext, DayData, DayItem, ViewMode } from './context';
 import { renderDayGrid } from './day-grid';
@@ -111,23 +113,59 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 	}
 
 	openNote(date: CalendarDate, event: MouseEvent): void {
+		const { notes } = this.host;
+		const folder = this.folder;
+		const path = notes.pathFor(date, folder);
+		this.openOrCreate(path, () => notes.ensure(date, folder), t('createTitle'), event);
+	}
+
+	openSheet(year: number | null, event: MouseEvent): void {
+		const { notes } = this.host;
+		const path =
+			year === null
+				? notes.globalSheetPathFor(this.folder)
+				: notes.sheetPathFor(year, this.folder);
+		const create = (): Promise<TFile> => notes.ensureFile(path, this.sheetSkeleton(year));
+		this.openOrCreate(path, create, t('createSheetTitle'), event);
+	}
+
+	/** Headings of a new sheet, using the first configured name of each part. */
+	private sheetSkeleton(year: number | null): string {
+		const heading = (names: string): string => names.split(',')[0]?.trim() ?? '';
+		const title = year === null ? t('globalSheetTitle') : t('yearSheetTitle', { year });
+		const { holidaySections, anniversarySections } = this.settings;
+		return [
+			`# ${title}`,
+			`## ${heading(holidaySections)}`,
+			`## ${heading(anniversarySections)}`,
+			'',
+		].join('\n\n');
+	}
+
+	/** Open a note, asking before creating it when so configured. */
+	private openOrCreate(
+		path: string,
+		create: () => Promise<TFile>,
+		title: string,
+		event: MouseEvent,
+	): void {
 		const pane = Keymap.isModEvent(event);
 		const open = async (): Promise<void> => {
 			try {
-				const file = await this.host.notes.ensure(date, this.folder);
+				const file = await create();
 				await this.host.app.workspace.getLeaf(pane).openFile(file);
 			} catch (error) {
 				this.reportError(error);
 			}
 		};
-		if (this.host.notes.find(date, this.folder) || !this.settings.confirmCreate) {
+		if (this.host.app.vault.getFileByPath(path) || !this.settings.confirmCreate) {
 			void open();
 			return;
 		}
-		const path = this.host.notes.pathFor(date, this.folder);
-		new ConfirmCreateModal(this.host.app, path, () => {
+		const confirm = (): void => {
 			void open();
-		}).open();
+		};
+		new ConfirmCreateModal(this.host.app, path, confirm, title).open();
 	}
 
 	openEvent(file: TFile, line: number, event: MouseEvent | KeyboardEvent): void {
@@ -239,6 +277,10 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 	private async render(): Promise<void> {
 		const generation = ++this.generation;
 		const loaded = await this.loadDays(this.visibleDates());
+		const range = this.visibleRange();
+		const alerts = range
+			? await loadAlerts(this.host.notes, this.settings, this.folder, loaded.sheets, range)
+			: { broken: [], invalidLines: [] };
 		if (generation !== this.generation) {
 			return;
 		}
@@ -254,7 +296,14 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 			const lines = loaded.invalidRules.join(' · ');
 			root.createDiv({ cls: 'obsical-warning', text: t('invalidRules', { lines }) });
 		}
+		if (alerts.invalidLines.length > 0) {
+			const lines = alerts.invalidLines.join(' · ');
+			root.createDiv({ cls: 'obsical-warning', text: t('invalidAllowances', { lines }) });
+		}
 		renderHeader(root, this);
+		for (const text of alerts.broken) {
+			root.createDiv({ cls: 'obsical-alert', text, attr: { role: 'alert' } });
+		}
 		if (this.view === 'year') {
 			renderYear(root, loaded.groups, this);
 		} else if (this.view === 'decade') {
@@ -265,6 +314,21 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 		if (focused) {
 			root.querySelector<HTMLElement>(`[data-focus-key="${focused}"]`)?.focus();
 		}
+	}
+
+	/** Period the view is about, without the days borrowed from adjacent months. */
+	private visibleRange(): { first: CalendarDate; last: CalendarDate } | null {
+		const { year, month } = this.anchor;
+		if (this.view === 'decade') {
+			return null;
+		}
+		if (this.view === 'week') {
+			const days = weekDays(this.anchor, this.firstDay);
+			return { first: days[0] ?? this.anchor, last: days[days.length - 1] ?? this.anchor };
+		}
+		return this.view === 'month'
+			? { first: makeDate(year, month, 1), last: makeDate(year, month + 1, 0) }
+			: { first: makeDate(year, 1, 1), last: makeDate(year, 12, 31) };
 	}
 
 	/** Days to draw, grouped by week, or by month in the year view. */
@@ -286,9 +350,9 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 
 	private async loadDays(
 		groups: CalendarDate[][],
-	): Promise<{ groups: DayData[][]; invalidRules: string[] }> {
+	): Promise<{ groups: DayData[][]; invalidRules: string[]; sheets: LoadedSheet[] }> {
 		if (groups.length === 0) {
-			return { groups: [], invalidRules: [] };
+			return { groups: [], invalidRules: [], sheets: [] };
 		}
 		const { notes } = this.host;
 		const folder = this.folder;
@@ -301,6 +365,7 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 			? await notes.recurringRules(folder)
 			: { rules: [], invalidLines: [] };
 		const rulesFile = notes.recurringFile(folder);
+		const daysOff = vacationMarks(this.settings.markers);
 		const showAnniversaries =
 			this.block.options.showAnniversaries ?? this.settings.showAnniversaries;
 		const remembered = showAnniversaries
@@ -329,10 +394,12 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 						.filter((occurrence) => !occurrence.skipped)
 						.map(({ rule }) => ({ ...rule.event, file: rulesFile, rule }))
 				: [];
+			const markers = notes.markers(date, folder);
 			return {
 				date,
 				file,
-				markers: notes.markers(date, folder),
+				markers,
+				vacation: markers.some((value) => daysOff.has(markKey(value))),
 				events: [...written, ...repeated].sort((a, b) => a.start - b.start),
 				occurrences,
 				anniversaries: anniversariesOn(remembered, date).map(({ anniversary, scope }) => ({
@@ -345,6 +412,7 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 		return {
 			groups: await Promise.all(groups.map((group) => Promise.all(group.map(load)))),
 			invalidRules: invalidLines,
+			sheets,
 		};
 	}
 }

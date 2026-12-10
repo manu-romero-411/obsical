@@ -37,6 +37,7 @@ export class ObsicalSettingTab extends PluginSettingTab {
 		this.displayRecurring();
 		this.displayHolidays();
 		this.displayAnniversaries();
+		this.displayRules();
 		this.displayMarkers();
 	}
 
@@ -247,8 +248,22 @@ export class ObsicalSettingTab extends PluginSettingTab {
 		);
 	}
 
+	private displayRules(): void {
+		new Setting(this.containerEl)
+			.setName(t('rulesHeading'))
+			.setDesc(t('rulesDesc'))
+			.setHeading();
+		this.addText('rulesPath', t('rulesPathName'), t('rulesPathDesc'));
+		this.addText('rulesSections', t('rulesSectionsName'), t('rulesSectionsDesc'));
+	}
+
 	private addText(
-		key: 'globalSheetPath' | 'holidaySections' | 'anniversarySections',
+		key:
+			| 'globalSheetPath'
+			| 'holidaySections'
+			| 'anniversarySections'
+			| 'rulesPath'
+			| 'rulesSections',
 		name: string,
 		description: string,
 	): void {
