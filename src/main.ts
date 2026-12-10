@@ -2,10 +2,13 @@
 
 import { debounce, Plugin } from 'obsidian';
 import { DailyNotes } from './data/daily-notes';
+import { listPackIcons } from './data/icon-packs';
 import { defaultSettings, type ObsicalSettings } from './settings';
 import { type CalendarHost, ObsicalCalendar } from './ui/calendar';
 import { registerIcon } from './ui/icon-svg';
+import { setShortcodeLoader } from './ui/marker-view';
 import { ObsicalSettingTab } from './ui/settings-tab';
+import { Shortcodes } from './ui/shortcodes';
 import { parseBlock } from './utils/block-options';
 
 export default class ObsicalPlugin extends Plugin implements CalendarHost {
@@ -29,6 +32,7 @@ export default class ObsicalPlugin extends Plugin implements CalendarHost {
 		for (const [id, content] of Object.entries(this.settings.icons)) {
 			registerIcon(this, id, content);
 		}
+		this.loadShortcodes();
 		this.addSettingTab(new ObsicalSettingTab(this.app, this));
 		this.registerMarkdownCodeBlockProcessor('obsical', (source, element, context) => {
 			context.addChild(new ObsicalCalendar(element, this, parseBlock(source)));
@@ -42,6 +46,23 @@ export default class ObsicalPlugin extends Plugin implements CalendarHost {
 			this.registerEvent(this.app.vault.on('create', this.scheduleRefresh));
 			// Icon packs loaded by other plugins are available by now.
 			this.scheduleRefresh();
+		});
+	}
+
+	/** Resolve `:Name:` markers on demand and remember them in the settings. */
+	private loadShortcodes(): void {
+		const shortcodes = new Shortcodes(
+			() => this.settings.iconFolder || `${this.app.vault.configDir}/icons`,
+			(folder) => listPackIcons(this.app, folder),
+			async (name, content) => {
+				this.settings.icons[name] = content;
+				registerIcon(this, name, content);
+				await this.saveData(this.settings);
+			},
+		);
+		setShortcodeLoader((name) => shortcodes.load(name));
+		this.register(() => {
+			setShortcodeLoader(null);
 		});
 	}
 

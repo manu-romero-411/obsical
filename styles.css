@@ -190,6 +190,11 @@ settings:
 }
 
 .obsical-day-head .obsical-marker {
+	/* An unknown shortcode is shown as text, cut at the edge of its day. */
+	justify-content: flex-start;
+	max-width: 100%;
+	overflow: hidden;
+	white-space: nowrap;
 	height: 1.8em;
 	margin-right: var(--size-2-1);
 	font-size: var(--font-ui-medium);
@@ -250,8 +255,9 @@ settings:
 	min-width: 1.2em;
 }
 
-.obsical-marker svg,
-.obsical-marker .svg-icon {
+/* Direct child only: pack icons hold a nested svg that must keep its size. */
+.obsical-marker > svg,
+.obsical-marker > .svg-icon {
 	width: 1.1em;
 	height: 1.1em;
 }

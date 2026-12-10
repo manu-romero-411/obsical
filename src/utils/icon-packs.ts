@@ -24,6 +24,38 @@ export function packIconId(pack: string, name: string): string {
 	return `obsical-${slug(pack)}-${slug(name)}`;
 }
 
+function capitalized(text: string): string {
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * Name that Iconize and its forks give to an icon: a prefix taken from the pack
+ * and the file name in camel case, as in `FasStar`.
+ */
+export function iconizeName(pack: string, file: string): string {
+	const [first = '', ...rest] = pack.split('-');
+	const prefix =
+		rest.length > 0
+			? first.charAt(0).toUpperCase() +
+				rest.map((part) => part.charAt(0).toLowerCase()).join('')
+			: pack.charAt(0).toUpperCase() + pack.charAt(1).toLowerCase();
+	return prefix + file.split(/[ _-]/).map(capitalized).join('');
+}
+
+/** Styles embedded in an SVG, as pairs of selector and declarations. */
+export function styleRules(css: string): { selector: string; declarations: string }[] {
+	const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g);
+	return Array.from(rules, ([, selector = '', declarations = '']) => ({
+		selector: selector.trim(),
+		declarations: declarations
+			.split(';')
+			.map((declaration) => declaration.trim())
+			// Nothing may be loaded from outside the icon.
+			.filter((declaration) => declaration && !/url\(\s*['"]?[^#'"\s]/i.test(declaration))
+			.join(';'),
+	})).filter((rule) => !rule.selector.startsWith('@') && rule.declarations !== '');
+}
+
 /**
  * Names of the icons of a pack by their path. A file name found in several
  * folders (solid and regular styles) is preceded by its folder.

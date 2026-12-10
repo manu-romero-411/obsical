@@ -1,10 +1,12 @@
 /** Icons of the packs stored in the vault, usually in `.obsidian/icons`. */
 
 import { type App, normalizePath } from 'obsidian';
-import { iconNames, packIconId, readZipText, zipPaths } from '../utils/icon-packs';
+import { iconizeName, iconNames, packIconId, readZipText, zipPaths } from '../utils/icon-packs';
 
 export interface PackIcon {
 	id: string;
+	/** Name used in `:Name:` shortcodes. */
+	shortcode: string;
 	/** Pack and icon name, for searching. */
 	label: string;
 	/** SVG source of the icon. */
@@ -22,6 +24,7 @@ function packIcons(
 ): PackIcon[] {
 	return Array.from(iconNames(paths), ([path, name]) => ({
 		id: packIconId(pack, name),
+		shortcode: iconizeName(pack, baseName(path).slice(0, -'.svg'.length)),
 		label: `${pack} / ${name}`,
 		read: () => read(path),
 	}));

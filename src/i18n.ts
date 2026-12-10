@@ -41,7 +41,7 @@ const EN = {
 	numberingJanuary: 'Week of 1 January is week 1',
 	markersHeading: 'Markers',
 	markersDesc:
-		'Each marker is an emoji or an icon: from your icon packs, Lucide or those added by other plugins.',
+		'Each marker is an emoji, an Iconize shortcode such as :FasStar:, or an icon chosen with the picker.',
 	markerValue: 'Emoji or icon',
 	markerLabel: 'Name',
 	pickIcon: 'Choose an icon',
@@ -142,7 +142,7 @@ const ES: Record<StringKey, string> = {
 	numberingJanuary: 'La semana del 1 de enero es la 1',
 	markersHeading: 'Marcadores',
 	markersDesc:
-		'Cada marcador es un emoji o un icono: de tus packs, de Lucide o de los que añadan otros plugins.',
+		'Cada marcador es un emoji, un código de Iconize como :FasStar:, o un icono elegido con el selector.',
 	markerValue: 'Emoji o icono',
 	markerLabel: 'Nombre',
 	pickIcon: 'Elegir un icono',

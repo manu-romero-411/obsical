@@ -114,7 +114,11 @@ searches:
 - The bundled Lucide set.
 - Icons that other plugins register in Obsidian, such as Iconify.
 
-A chosen pack icon is copied into the settings of Obsical, so it keeps working
+The shortcodes of Iconize can be typed too, such as `:FasStar:` (the prefix of
+the pack followed by the icon name), as a marker or as the mark of an
+anniversary. They are looked up in the same folder.
+
+A chosen or typed pack icon is copied into the settings of Obsical, so it keeps working
 without the pack or the plugin that downloaded it, also on synced devices.
 
 Toggle them from the arrow of a day. They are stored in the `calendar-data`

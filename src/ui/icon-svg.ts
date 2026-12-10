@@ -1,6 +1,7 @@
 /** Conversion of the SVG files of icon packs into Obsidian icons. */
 
 import { addIcon, type Plugin, removeIcon } from 'obsidian';
+import { styleRules } from '../utils/icon-packs';
 
 const UNSAFE_ELEMENTS = 'script, style, foreignObject, iframe';
 /** Root attributes replaced so that the icon fills the box of Obsidian icons. */
@@ -12,7 +13,31 @@ function viewBoxOf(root: Element): string {
 	return root.getAttribute('viewBox') ?? `0 0 ${width} ${height}`;
 }
 
+/**
+ * Colored icons often use style sheets, which would apply to the whole app: move
+ * their rules onto the elements.
+ */
+function inlineStyles(root: Element): void {
+	const styles = new Map<Element, string[]>();
+	for (const sheet of Array.from(root.querySelectorAll('style'))) {
+		for (const { selector, declarations } of styleRules(sheet.textContent ?? '')) {
+			try {
+				root.querySelectorAll(selector).forEach((element) => {
+					styles.set(element, [...(styles.get(element) ?? []), declarations]);
+				});
+			} catch {
+				// A selector that the browser does not understand.
+			}
+		}
+	}
+	for (const [element, declarations] of styles) {
+		const own = element.getAttribute('style') ?? '';
+		element.setAttribute('style', [...declarations, own].filter(Boolean).join(';'));
+	}
+}
+
 function sanitize(root: Element): void {
+	inlineStyles(root);
 	root.querySelectorAll(UNSAFE_ELEMENTS).forEach((element) => {
 		element.remove();
 	});

@@ -1,8 +1,8 @@
 /**
  * Marker definitions and the `calendar-data` property format.
  *
- * A marker value is either a literal emoji or `icon:<id>`, where `<id>` is any
- * icon registered in Obsidian (bundled Lucide icons, Iconify custom icons, ...).
+ * A marker value is a literal emoji, `icon:<id>`, where `<id>` is any icon
+ * registered in Obsidian, or an Iconize shortcode such as `:FasStar:`.
  */
 
 export const PROPERTY_NAME = 'calendar-data';
@@ -11,6 +11,13 @@ export const ICON_PREFIX = 'icon:';
 export interface MarkerDefinition {
 	value: string;
 	label: string;
+}
+
+const SHORTCODE = /^:([A-Z][^\s:]+):$/;
+
+/** Icon name of a `:Name:` value, or null for any other value. */
+export function shortcodeName(value: string): string | null {
+	return SHORTCODE.exec(value)?.[1] ?? null;
 }
 
 const PICTOGRAPHIC = /\p{Extended_Pictographic}|\p{Regional_Indicator}|[#*0-9]️?⃣/u;
@@ -25,10 +32,10 @@ function splitText(text: string): string[] {
 	});
 }
 
-/** Separate the leading emoji or `icon:<id>` of a text from the rest. */
+/** Separate the leading emoji, `icon:<id>` or shortcode of a text from the rest. */
 export function splitMark(text: string): { mark: string; rest: string } {
 	const value = text.trim();
-	const icon = /^(icon:\S+)\s*(.*)$/.exec(value);
+	const icon = /^(icon:\S+|:[A-Z][^\s:]+:)\s*(.*)$/.exec(value);
 	if (icon) {
 		return { mark: icon[1] ?? '', rest: icon[2] ?? '' };
 	}
