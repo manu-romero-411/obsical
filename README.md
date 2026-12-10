@@ -290,23 +290,24 @@ nothing is ever blocked.
 ### 🌴 Vacation
 
 - total: 27
-- window: 13
-- july-august: min 15
-- december: max 5
-- each month: max 10
+- months: 13
+- 07..08: >=15
+- 12: <=5
+- *: <=10
 ```
 
-| Item                  | Meaning                                                   |
-| --------------------- | --------------------------------------------------------- |
-| `total: 27`           | Days available for that year                              |
-| `window: 13`          | Months from 1 January to take them (default 12)           |
-| `count: natural`      | Count weekends and holidays too (default: `working`)      |
-| `july: max 10`        | `min` or `max` in one month                               |
-| `july-august: min 15` | In a range; `december-january` ends in the following year |
-| `each month: max 10`  | In every month of the window, one at a time               |
+| Item         | Meaning                                               |
+| ------------ | ----------------------------------------------------- |
+| `total: 27`  | Days available for that year                          |
+| `months: 13` | Months from 1 January to take them (default 12)       |
+| `count: all` | Count weekends and holidays too (default: `work`)     |
+| `07: <=10`   | At most 10 days in July                               |
+| `07: >=5`    | At least 5 days in July                               |
+| `07..08: …`  | Same, in a range; `12..01` ends in the following year |
+| `*: …`       | Same, in every month of the window, one at a time     |
 
-Spanish words work too: `plazo`, `cómputo: laborables` or `naturales`,
-`julio-agosto: mínimo 15` and `cada mes`.
+Several conditions are separated by commas, as in `07..08: >=10,<=20`. Months
+above 12 belong to the following year: `13` is the next January.
 
 The level 3 heading says which markers the rules are about: begin it with one or
 more emojis, `icon:<id>` or shortcodes. A heading without them applies to the

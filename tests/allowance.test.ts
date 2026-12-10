@@ -39,20 +39,22 @@ test('names that stand for days off', () => {
 	);
 });
 
-test('rules are read in Spanish and English', () => {
+test('rules use month numbers and symbols', () => {
 	const { allowances, invalidLines } = parse([
 		'### 🌴🏖️ Vacaciones',
-		'- total: 27 días',
-		'- plazo: 13',
-		'- cómputo: naturales',
-		'- Julio-Agosto: mínimo 15',
-		'- each month: max 10',
-		'- diciembre a enero: mín. 2, máx. 8',
-		'- lo que sea: 3',
+		'- total: 27',
+		'- months:13',
+		'- count: all',
+		'- 07..08: >=15',
+		'- *: <=10',
+		'- 12..01: >=2,<=8',
+		'- 13: <= 1',
+		'- julio: >=3',
+		'- 07: 15',
 		'## Otra cosa',
 		'- total: 99',
 	]);
-	assert.deepEqual(invalidLines, ['- lo que sea: 3']);
+	assert.deepEqual(invalidLines, ['- julio: >=3', '- 07: 15']);
 	assert.equal(allowances.length, 1);
 	const [rule] = allowances;
 	assert.deepEqual(
@@ -66,6 +68,7 @@ test('rules are read in Spanish and English', () => {
 			['max', 10, undefined, undefined],
 			['min', 2, 12, 13],
 			['max', 8, 12, 13],
+			['max', 1, 13, 13],
 		],
 	);
 });
@@ -76,7 +79,7 @@ test('weekends and holidays do not count as working days', () => {
 	const today = makeDate(2026, 6, 1);
 	assert.deepEqual(check(['- total: 10'], marked, today), []);
 	assert.deepEqual(check(['- total: 9'], marked, today), [['over', 2026, 10, 9]]);
-	assert.deepEqual(check(['- total: 13', '- cómputo: naturales'], marked, today), [
+	assert.deepEqual(check(['- total: 13', '- count: all'], marked, today), [
 		['over', 2026, 14, 13],
 	]);
 	const holiday = checkAllowances(
@@ -90,7 +93,7 @@ test('weekends and holidays do not count as working days', () => {
 });
 
 test('a minimum warns when its time is over or it cannot be met', () => {
-	const rules = ['- total: 20', '- julio-agosto: mínimo 15'];
+	const rules = ['- total: 20', '- 07..08: >=15'];
 	const early = makeDate(2026, 3, 1);
 	assert.deepEqual(check(rules, [], early), []);
 	// Seven days in June leave only thirteen for the summer.
@@ -99,7 +102,7 @@ test('a minimum warns when its time is over or it cannot be met', () => {
 });
 
 test('maximums apply to a period and to each month', () => {
-	const rules = ['- cada mes: máximo 4', '- junio-julio: máximo 6'];
+	const rules = ['- *: <=4', '- 06..07: <=6'];
 	const marked = [...days(2026, 6, 1, 5), ...days(2026, 7, 6, 7)];
 	assert.deepEqual(check(rules, marked, makeDate(2026, 6, 1)), [
 		['max', 2026, 5, 4],
@@ -108,7 +111,7 @@ test('maximums apply to a period and to each month', () => {
 });
 
 test('January spends what is left of the previous year first', () => {
-	const rules = (year: number) => parse(['- total: 3', '- plazo: 13'], year).allowances;
+	const rules = (year: number) => parse(['- total: 3', '- months: 13'], year).allowances;
 	const both = [...rules(2026), ...rules(2027)];
 	// Two working days in December and three in January: 2027 gets two of them.
 	const marked = [...days(2026, 12, 1, 2), ...days(2027, 1, 11, 13)];

@@ -4,12 +4,14 @@
  *     ## Rules
  *     ### 🌴 Vacation
  *     - total: 27
- *     - window: 13
- *     - july-august: min 15
- *     - each month: max 10
+ *     - months: 13
+ *     - 07..08: >=15
+ *     - *: <=10
  *
- * The optional level 3 heading names the markers the rules apply to. Rules never
- * block anything: breaking them only produces a warning.
+ * Keys and values hold no words that depend on the language of the notes, apart
+ * from `total`, `months` and `count`. The optional level 3 heading names the
+ * markers the rules apply to. Rules never block anything: breaking them only
+ * produces a warning.
  *
  * This module has no Obsidian imports.
  */
@@ -70,78 +72,59 @@ export interface Violation {
 const DEFAULT_WINDOW = 12;
 const MAX_WINDOW = 36;
 
-const MONTHS = [
-	['enero', 'ene', 'january', 'jan'],
-	['febrero', 'feb', 'february'],
-	['marzo', 'mar', 'march'],
-	['abril', 'abr', 'april', 'apr'],
-	['mayo', 'may'],
-	['junio', 'jun', 'june'],
-	['julio', 'jul', 'july'],
-	['agosto', 'ago', 'august', 'aug'],
-	['septiembre', 'setiembre', 'sep', 'set', 'september'],
-	['octubre', 'oct', 'october'],
-	['noviembre', 'nov', 'november'],
-	['diciembre', 'dic', 'december', 'dec'],
-];
-
-const TOTAL_KEYS = new Set(['total', 'dias', 'days']);
-const WINDOW_KEYS = new Set(['plazo', 'window', 'meses', 'months']);
-const COUNT_KEYS = new Set(['computo', 'count', 'counting']);
-const EACH_KEYS = new Set(['cada mes', 'each month', 'every month']);
-const NATURAL = new Set(['naturales', 'natural', 'calendar']);
-const WORKING = new Set(['laborables', 'laborable', 'habiles', 'working', 'workdays']);
-
-function monthNumber(name: string): number | null {
-	const index = MONTHS.findIndex((names) => names.includes(name));
-	return index < 0 ? null : index + 1;
-}
-
-/** `july` or `july-august`; a range such as `december-january` crosses the year. */
+/** Month `07`, or range `07..08`; `12..01` ends in the following year. */
 function parsePeriod(text: string): Period | null {
-	const names = text.split(/\s*[-–—]\s*|\s+(?:a|to)\s+/);
-	const from = monthNumber(names[0] ?? '');
-	const to = monthNumber(names[names.length - 1] ?? '');
-	if (names.length > 2 || from === null || to === null) {
+	const match = /^(\d{1,2})(?:\.\.(\d{1,2}))?$/.exec(text);
+	if (!match) {
 		return null;
 	}
-	return { from, to: to < from ? to + 12 : to };
+	const from = Number(match[1]);
+	let to = Number(match[2] ?? match[1]);
+	if (to < from) {
+		to += 12;
+	}
+	return from >= 1 && to >= from && to <= MAX_WINDOW ? { from, to } : null;
+}
+
+/** Apply a `total`, `months` or `count` item, or return false. */
+function applyOption(allowance: Allowance, key: string, value: string): boolean {
+	const amount = /^\d+$/.test(value) ? Number(value) : null;
+	if (key === 'total' && amount !== null) {
+		allowance.total = amount;
+		return true;
+	}
+	if (key === 'months' && amount !== null && amount >= 1 && amount <= MAX_WINDOW) {
+		allowance.window = amount;
+		return true;
+	}
+	if (key === 'count' && (value === 'all' || value === 'work')) {
+		allowance.natural = value === 'all';
+		return true;
+	}
+	return false;
 }
 
 /** Apply one `key: value` item to the allowance, or return false. */
 function applyItem(allowance: Allowance, text: string): boolean {
-	const match = /^([^:]+):(.*)$/.exec(fold(text.replace(/[*_]/g, '')));
-	const key = match?.[1]?.trim().replace(/\s+/g, ' ') ?? '';
-	const value = match?.[2]?.trim() ?? '';
-	const amount = /^(\d+)(?:\s*(?:dias?|days?|meses|mes|months?))?$/.exec(value)?.[1];
-
-	if (TOTAL_KEYS.has(key)) {
-		allowance.total = amount === undefined ? allowance.total : Number(amount);
-		return amount !== undefined;
-	}
-	if (WINDOW_KEYS.has(key)) {
-		const months = Number(amount);
-		const valid = months >= 1 && months <= MAX_WINDOW;
-		allowance.window = valid ? months : allowance.window;
-		return valid;
-	}
-	if (COUNT_KEYS.has(key)) {
-		allowance.natural = NATURAL.has(value);
-		return NATURAL.has(value) || WORKING.has(value);
+	// Spaces carry no meaning, and `*` alone is a key rather than emphasis.
+	const match = /^([^:]+):(.*)$/.exec(text.replace(/[\s`]/g, '').toLowerCase());
+	const key = match?.[1] ?? '';
+	const value = match?.[2] ?? '';
+	if (applyOption(allowance, key, value)) {
+		return true;
 	}
 
-	const period = EACH_KEYS.has(key) ? null : parsePeriod(key);
-	if (period === null && !EACH_KEYS.has(key)) {
+	const period = key === '*' ? null : parsePeriod(key);
+	if (period === null && key !== '*') {
 		return false;
 	}
 	const limits: Limit[] = [];
-	for (const part of value.split(/\s*(?:,|;|\sy\s|\sand\s)\s*/)) {
-		const limit = /^(min|minimo|minimum|max|maximo|maximum)\.?\s*(\d+)(?:\s*(?:dias?|days?))?$/;
-		const found = limit.exec(part);
+	for (const part of value.split(',')) {
+		const found = /^(<=|>=)(\d+)$/.exec(part);
 		if (!found) {
 			return false;
 		}
-		const kind = found[1]?.startsWith('min') ? 'min' : 'max';
+		const kind = found[1] === '>=' ? 'min' : 'max';
 		limits.push({ kind, amount: Number(found[2]), period });
 	}
 	allowance.limits.push(...limits);
