@@ -7,7 +7,13 @@ import {
 	parseSectionNames,
 	parseTime,
 } from '../src/utils/events';
-import { anniversariesOn, holidaysOn, parseSheet, yearsSince } from '../src/utils/holidays';
+import {
+	anniversariesOn,
+	holidaysOn,
+	parseNoteAnniversaries,
+	parseSheet,
+	yearsSince,
+} from '../src/utils/holidays';
 import { makeDate } from '../src/utils/dates';
 import { parseMarkerData, toggleMarker } from '../src/utils/markers';
 
@@ -108,14 +114,17 @@ test('yearly holidays stay in their year and global ones repeat', () => {
 });
 
 test('anniversaries follow the same scopes and handle leap years', () => {
-	const yearly = scope(2026, ['## Efemérides', '- 05-05 Only 2026']);
+	const yearly = scope(2026, ['## Efemérides', '- 05-05 Since 2026']);
 	const global = scope(null, ['## Efemérides', '- 1998-03-14 🎂 Ana', '- 2000-02-29 Leap']);
 	const on = (year: number, month: number, day: number) =>
 		anniversariesOn([global, yearly], makeDate(year, month, day)).map(
 			({ anniversary }) => anniversary,
 		);
 	assert.equal(on(2026, 5, 5).length, 1);
-	assert.equal(on(2027, 5, 5).length, 0);
+	assert.equal(on(2025, 5, 5).length, 0);
+	const [later] = on(2029, 5, 5);
+	assert.ok(later);
+	assert.equal(yearsSince(later, makeDate(2029, 5, 5)), 3);
 	assert.equal(on(1997, 3, 14).length, 0);
 	const [birthday] = on(2027, 3, 14);
 	assert.ok(birthday);
@@ -123,6 +132,43 @@ test('anniversaries follow the same scopes and handle leap years', () => {
 	assert.equal(on(2027, 2, 28).length, 1);
 	assert.equal(on(2028, 2, 28).length, 0);
 	assert.equal(on(2028, 2, 29).length, 1);
+});
+
+test('daily notes hold anniversaries that repeat from their date', () => {
+	const note = (year: number, lines: string[]) => ({
+		year,
+		sheet: {
+			holidays: [],
+			anniversaries: parseNoteAnniversaries(
+				['## Efemérides', ...lines].join('\n'),
+				SECTIONS.anniversaries,
+				makeDate(year, 6, 19),
+			),
+		},
+	});
+	const first = note(2024, ['- 🎓 Graduación', '  - detail', '- ', '- Boda [year:: 1990]']);
+	const copy = note(2025, ['- 🎓 graduación', '- Boda', '## Otra', '- Ignored']);
+	assert.equal(first.sheet.anniversaries.length, 2);
+	const on = (year: number) =>
+		anniversariesOn([copy, first], makeDate(year, 6, 19)).map(({ anniversary }) => [
+			anniversary.description,
+			yearsSince(anniversary, makeDate(year, 6, 19)),
+		]);
+	assert.deepEqual(on(2023), []);
+	assert.deepEqual(on(2024), [
+		['Graduación', null],
+		['Boda', 34],
+	]);
+	assert.deepEqual(on(2027), [
+		['Graduación', 3],
+		['Boda', 37],
+	]);
+});
+
+test('yearly holidays do not repeat', () => {
+	const yearly = scope(2026, ['- 04-03 Viernes Santo']);
+	assert.equal(holidaysOn([yearly], makeDate(2026, 4, 3)).length, 1);
+	assert.equal(holidaysOn([yearly], makeDate(2027, 4, 3)).length, 0);
 });
 
 test('a marker removed from the settings stays on its days', () => {

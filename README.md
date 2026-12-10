@@ -83,7 +83,7 @@ Daily/
 ├── _global_holidays.md      Holidays and anniversaries of every year
 ├── _recurring.md            Rules of the recurring items
 └── 2026/
-    ├── _bank_holidays.md    Holidays and anniversaries of 2026
+    ├── _bank_holidays.md    Holidays of 2026, anniversaries from 2026 on
     └── 12/
         └── 10.md            A daily note
 ```
@@ -170,16 +170,19 @@ old rule and write a new one with `from`.
 
 ## Holidays and anniversaries
 
-There are two kinds of sheet with the same format:
+Both are written in sheets with the same format. Anniversaries can also be
+written in any daily note.
 
-| Sheet                              | Applies to |
-| ---------------------------------- | ---------- |
-| Yearly: `<year>/_bank_holidays.md` | That year  |
-| Global: `_global_holidays.md`      | Every year |
+| Where                              | Holidays   | Anniversaries                  |
+| ---------------------------------- | ---------- | ------------------------------ |
+| Global: `_global_holidays.md`      | Every year | Every year                     |
+| Yearly: `<year>/_bank_holidays.md` | That year  | That year and all the next     |
+| Daily note: `<year>/<month>/<day>` | -          | That day, every following year |
 
-Use the global sheet for whatever never changes, and the yearly one for movable
-holidays and one-off reminders. The level 1 title is free; the level 2 headings
-separate both parts and their names are configurable.
+Use the global sheet for whatever never changes or happened before the vault, the
+yearly one for movable holidays, and the daily note for whatever happens that
+day. The level 1 title is free; the level 2 headings separate the parts and their
+names are configurable.
 
 Global sheet:
 
@@ -216,13 +219,34 @@ Yearly sheet:
   may put an emoji or `icon:<id>` before the description.
 - The year is the one in which it happened: the item is not shown before it, and
   the elapsed years are displayed.
+- An anniversary of a yearly sheet without a year counts from the year of that
+  sheet. In the global sheet, no year means no count.
 - In the holidays of a yearly sheet, items dated in another year are ignored.
 - Holidays are shaded like weekends. Their name is shown in the week view and in
   the tooltip of the day number.
 - An anniversary on 29 February is shown on the 28th in common years.
 - Items before the first level 2 heading count as holidays. Items under any other
   level 2 heading are ignored; use level 3 headings to group them.
-- The same description on the same day in both sheets is shown once.
+- The same description on the same day in several places is shown once, so
+  copying a sheet to the next year does not duplicate anything. A written year
+  wins; otherwise the oldest one counts.
+
+### In a daily note
+
+Write them under the anniversaries heading. No date is needed, as the note gives
+it:
+
+```markdown
+## Anniversaries
+
+- 🎓 Graduation
+- 🏠 The house was built [year:: 1998]
+```
+
+It is shown on that day and on the same day of every later year, with the elapsed
+years. `[year:: 1998]` (or `[año:: 1998]`) counts from an earlier year, although
+nothing is shown before the date of the note. Indented items are taken as details
+and ignored.
 
 ## Settings
 

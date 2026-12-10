@@ -3,9 +3,9 @@
 import { type App, moment, normalizePath, TFile } from 'obsidian';
 import { DEFAULT_HOLIDAYS_PATH, type ObsicalSettings } from '../settings';
 import { t } from '../i18n';
-import { type CalendarDate, toIsoDate } from '../utils/dates';
+import { type CalendarDate, parseIsoDate, toIsoDate } from '../utils/dates';
 import { type CalendarEvent, parseEvents, parseSectionNames } from '../utils/events';
-import { parseSheet, type SheetScope } from '../utils/holidays';
+import { parseNoteAnniversaries, parseSheet, type SheetScope } from '../utils/holidays';
 import {
 	type MarkerDefinition,
 	parseMarkerData,
@@ -58,17 +58,28 @@ export class DailyNotes {
 	/** Timed items of a note. The file is only read if it has a matching heading. */
 	async events(file: TFile): Promise<CalendarEvent[]> {
 		const sections = parseSectionNames(this.settings().eventSections);
-		const headings = this.app.metadataCache.getFileCache(file)?.headings ?? [];
-		const relevant = headings.some(
-			(item) => item.level === 2 && sections.has(item.heading.trim().toLocaleLowerCase()),
-		);
-		return relevant ? parseEvents(await this.app.vault.cachedRead(file), sections) : [];
+		return this.hasSection(file, sections)
+			? parseEvents(await this.app.vault.cachedRead(file), sections)
+			: [];
 	}
 
-	holidaysPathFor(year: number, folder = this.settings().folder): string {
-		const configured = this.settings().holidaysPath.trim() || DEFAULT_HOLIDAYS_PATH;
-		const name = configured.replace(/\.md$/i, '').replaceAll('{year}', String(year));
-		return normalizePath(`${folder}/${name}.md`);
+	/** Anniversaries written in any daily note, as one sheet per note. */
+	async noteAnniversaries(folder = this.settings().folder): Promise<LoadedSheet[]> {
+		const sections = parseSectionNames(this.settings().anniversarySections);
+		const loaded: LoadedSheet[] = [];
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			if (!this.hasSection(file, sections)) {
+				continue;
+			}
+			const date = this.dateOf(file, folder);
+			if (!date) {
+				continue;
+			}
+			const content = await this.app.vault.cachedRead(file);
+			const anniversaries = parseNoteAnniversaries(content, sections, date);
+			loaded.push({ year: date.year, file, sheet: { holidays: [], anniversaries } });
+		}
+		return loaded;
 	}
 
 	globalSheetPathFor(folder = this.settings().folder): string {
@@ -76,24 +87,22 @@ export class DailyNotes {
 		return normalizePath(`${folder}/${configured.replace(/\.md$/i, '')}.md`);
 	}
 
-	/** The global sheet and those of the given years, skipping missing files. */
-	async sheets(years: Iterable<number>, folder?: string): Promise<LoadedSheet[]> {
+	/** The global sheet and every yearly one, skipping missing files. */
+	async sheets(folder?: string): Promise<LoadedSheet[]> {
 		const { holidaySections, anniversarySections } = this.settings();
 		const sections = {
 			holidays: parseSectionNames(holidaySections),
 			anniversaries: parseSectionNames(anniversarySections),
 		};
+		const global = this.app.vault.getFileByPath(this.globalSheetPathFor(folder));
 		const wanted = [
-			{ year: null, path: this.globalSheetPathFor(folder) },
-			...Array.from(years, (year) => ({ year, path: this.holidaysPathFor(year, folder) })),
+			...(global ? [{ year: null, file: global }] : []),
+			...this.yearlySheets(folder),
 		];
 		const loaded: LoadedSheet[] = [];
-		for (const { year, path } of wanted) {
-			const file = this.app.vault.getFileByPath(path);
-			if (file) {
-				const sheet = parseSheet(await this.app.vault.cachedRead(file), sections);
-				loaded.push({ year, file, sheet });
-			}
+		for (const { year, file } of wanted) {
+			const sheet = parseSheet(await this.app.vault.cachedRead(file), sections);
+			loaded.push({ year, file, sheet });
 		}
 		return loaded;
 	}
@@ -168,6 +177,51 @@ export class DailyNotes {
 			);
 			return result;
 		});
+	}
+
+	/** Files matching the yearly sheet path. Without {year} it applies to every year. */
+	private yearlySheets(folder = this.settings().folder): { year: number | null; file: TFile }[] {
+		const configured = this.settings().holidaysPath.trim() || DEFAULT_HOLIDAYS_PATH;
+		const path = normalizePath(`${folder}/${configured.replace(/\.md$/i, '')}.md`);
+		const source = path
+			.split('{year}')
+			.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+			.reduce((pattern, part, index) => {
+				const year = index === 1 ? '(\\d{4})' : '\\1';
+				return `${pattern}${year}${part}`;
+			});
+		const matcher = new RegExp(`^${source}$`);
+		return this.app.vault
+			.getMarkdownFiles()
+			.flatMap((file) => {
+				const match = matcher.exec(file.path);
+				const year = match?.[1] === undefined ? null : Number(match[1]);
+				return match ? [{ year, file }] : [];
+			})
+			.sort((first, second) => (first.year ?? 0) - (second.year ?? 0));
+	}
+
+	/** Date of a daily note according to its path, or null for any other file. */
+	private dateOf(file: TFile, folder: string): CalendarDate | null {
+		const root = normalizePath(`${folder}/`);
+		const prefix = root === '' || root === '/' ? '' : `${root}/`;
+		if (!file.path.startsWith(prefix)) {
+			return null;
+		}
+		const name = file.path.slice(prefix.length, -'.md'.length);
+		const parsed = moment(name, this.settings().pathFormat, true);
+		if (!parsed.isValid()) {
+			return null;
+		}
+		const date = parseIsoDate(parsed.format('YYYY-MM-DD'));
+		return date && this.pathFor(date, folder) === file.path ? date : null;
+	}
+
+	private hasSection(file: TFile, sections: ReadonlySet<string>): boolean {
+		const headings = this.app.metadataCache.getFileCache(file)?.headings ?? [];
+		return headings.some(
+			(item) => item.level === 2 && sections.has(item.heading.trim().toLocaleLowerCase()),
+		);
 	}
 
 	private enqueue<T>(task: () => Promise<T>): Promise<T> {

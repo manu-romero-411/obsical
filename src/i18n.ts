@@ -89,7 +89,7 @@ const EN = {
 	showAnniversariesName: 'Show anniversaries',
 	anniversarySectionsName: 'Anniversaries heading',
 	anniversarySectionsDesc:
-		'Level 2 heading of both sheets. Example item: - 1998-03-14 🎂 Birthday of Ann',
+		'Level 2 heading in sheets and daily notes. Example item in a sheet: - 1998-03-14 🎂 Birthday of Ann',
 	oneYear: '{count} year',
 	years: '{count} years',
 	holidaysPathDesc:
@@ -184,7 +184,7 @@ const ES: Record<StringKey, string> = {
 	showAnniversariesName: 'Mostrar efemérides',
 	anniversarySectionsName: 'Encabezado de efemérides',
 	anniversarySectionsDesc:
-		'Encabezado de nivel 2 de ambas hojas. Ejemplo de elemento: - 1998-03-14 🎂 Cumpleaños de Ana',
+		'Encabezado de nivel 2 en las hojas y las notas diarias. Ejemplo de elemento en una hoja: - 1998-03-14 🎂 Cumpleaños de Ana',
 	oneYear: '{count} año',
 	years: '{count} años',
 	holidaysPathDesc:

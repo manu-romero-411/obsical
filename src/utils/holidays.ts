@@ -7,8 +7,11 @@
  *     ## Anniversaries
  *     - 1998-03-14 🎂 Ann's birthday
  *
- * A yearly sheet applies to its own year only; the global sheet applies to every
- * year. This module has no Obsidian imports.
+ * The global sheet applies to every year. In a yearly sheet, holidays apply to
+ * its own year only, while anniversaries repeat from that year onwards. Daily
+ * notes may hold anniversaries too, which repeat from the date of the note.
+ *
+ * This module has no Obsidian imports.
  */
 
 import { type CalendarDate, daysInMonth, parseIsoDate } from './dates';
@@ -41,7 +44,10 @@ export interface SheetSections {
 	anniversaries: ReadonlySet<string>;
 }
 
-/** A sheet together with the year it belongs to, null for the global one. */
+/**
+ * A sheet together with the year it belongs to: that of a yearly sheet or daily
+ * note, or null for the global sheet.
+ */
 export interface SheetScope {
 	sheet: Sheet;
 	year: number | null;
@@ -49,6 +55,7 @@ export interface SheetScope {
 
 const DEFAULT_MARK = '📅';
 const LEAP_YEAR = 2000;
+const YEAR_FIELD = /\[(?:year|año|ano)::\s*(\d{4})\s*\]|\((?:year|año|ano)::\s*(\d{4})\s*\)/i;
 const ENTRY = /^(?:(\d{4})-)?(\d{1,2})-(\d{1,2})(?!\d)\s*(?:[:\-–—]\s*)?(.*)$/;
 
 function parseEntry(text: string, line: number): SheetEntry | null {
@@ -89,17 +96,35 @@ export function parseSheet(content: string, sections: SheetSections): Sheet {
 	return sheet;
 }
 
+/**
+ * Anniversaries of a daily note: the top-level items of the configured sections.
+ * The note gives the day, and `[year:: 1998]` an earlier year of origin.
+ */
+export function parseNoteAnniversaries(
+	content: string,
+	sections: ReadonlySet<string>,
+	date: CalendarDate,
+): Anniversary[] {
+	return listLines(content).flatMap(({ text, section, line, source }) => {
+		// Indented items are details of the one above.
+		if (section === null || !sections.has(section) || /^\s/.test(source)) {
+			return [];
+		}
+		const field = YEAR_FIELD.exec(text);
+		const year = field ? Number(field[1] ?? field[2]) : null;
+		const { mark, rest } = splitMark(text.replace(YEAR_FIELD, '').trim());
+		const description = plainText(rest);
+		if (mark === '' && description === '') {
+			return [];
+		}
+		const { month, day } = date;
+		return [{ month, day, year, description, line, mark: mark || DEFAULT_MARK }];
+	});
+}
+
 /** Years elapsed on that date, or null when unknown or zero. */
 export function yearsSince(entry: SheetEntry, date: CalendarDate): number | null {
 	return entry.year !== null && date.year > entry.year ? date.year - entry.year : null;
-}
-
-/** Nothing is shown outside the sheet's year or before the year it happened. */
-function inRange(entry: SheetEntry, scope: SheetScope, date: CalendarDate): boolean {
-	if (scope.year !== null && date.year !== scope.year) {
-		return false;
-	}
-	return entry.year === null || date.year >= entry.year;
 }
 
 /**
@@ -108,11 +133,15 @@ function inRange(entry: SheetEntry, scope: SheetScope, date: CalendarDate): bool
  */
 export function holidaysOn(scopes: readonly SheetScope[], date: CalendarDate): SheetEntry[] {
 	const found = new Map<string, SheetEntry>();
-	for (const scope of scopes) {
-		for (const entry of scope.sheet.holidays) {
-			const stale = scope.year !== null && entry.year !== null && entry.year !== scope.year;
+	for (const { sheet, year } of scopes) {
+		if (year !== null && date.year !== year) {
+			continue;
+		}
+		for (const entry of sheet.holidays) {
 			const matches = entry.month === date.month && entry.day === date.day;
-			if (!stale && matches && inRange(entry, scope, date)) {
+			const stale = year !== null && entry.year !== null && entry.year !== year;
+			const started = entry.year === null || date.year >= entry.year;
+			if (matches && !stale && started) {
 				found.set(entry.description.toLocaleLowerCase(), entry);
 			}
 		}
@@ -120,21 +149,39 @@ export function holidaysOn(scopes: readonly SheetScope[], date: CalendarDate): S
 	return [...found.values()];
 }
 
-/** Anniversaries on a date; 29 February moves to the 28th in common years. */
+/**
+ * Anniversaries on a date, shown from the year of their sheet or note and from the
+ * year written in them. 29 February moves to the 28th in common years.
+ *
+ * Without a written year, the year of origin is that of the sheet or note. Items
+ * with the same description are merged: a written year wins over an implied one,
+ * and among implied ones the earliest wins.
+ */
 export function anniversariesOn<T extends SheetScope>(
 	scopes: readonly T[],
 	date: CalendarDate,
 ): { anniversary: Anniversary; scope: T }[] {
-	const found = new Map<string, { anniversary: Anniversary; scope: T }>();
+	const found = new Map<string, { anniversary: Anniversary; scope: T; written: boolean }>();
 	for (const scope of scopes) {
-		for (const anniversary of scope.sheet.anniversaries) {
-			const day = Math.min(anniversary.day, daysInMonth(date.year, anniversary.month));
-			const matches = anniversary.month === date.month && day === date.day;
-			if (matches && inRange(anniversary, scope, date)) {
-				const key = anniversary.description.toLocaleLowerCase();
-				found.set(key, { anniversary, scope });
+		for (const entry of scope.sheet.anniversaries) {
+			const day = Math.min(entry.day, daysInMonth(date.year, entry.month));
+			const matches = entry.month === date.month && day === date.day;
+			const first = Math.max(scope.year ?? 0, entry.year ?? 0);
+			if (!matches || date.year < first) {
+				continue;
+			}
+			const written = entry.year !== null;
+			const anniversary = { ...entry, year: entry.year ?? scope.year };
+			const key = (entry.description || entry.mark).toLocaleLowerCase();
+			const previous = found.get(key);
+			const wins =
+				!previous ||
+				written ||
+				(!previous.written && (anniversary.year ?? 0) < (previous.anniversary.year ?? 0));
+			if (wins) {
+				found.set(key, { anniversary, scope, written });
 			}
 		}
 	}
-	return [...found.values()];
+	return [...found.values()].map(({ anniversary, scope }) => ({ anniversary, scope }));
 }

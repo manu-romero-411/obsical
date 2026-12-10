@@ -280,14 +280,16 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 		const showHolidays = this.block.options.showHolidays ?? this.settings.showHolidays;
 
 		// Read even when not shaded: working-day rules always skip holidays.
-		const years = new Set(weeks.flat().map((date) => date.year));
-		const sheets = await notes.sheets(years, folder);
+		const sheets = await notes.sheets(folder);
 		const { rules, invalidLines } = showEvents
 			? await notes.recurringRules(folder)
 			: { rules: [], invalidLines: [] };
 		const rulesFile = notes.recurringFile(folder);
 		const showAnniversaries =
 			this.block.options.showAnniversaries ?? this.settings.showAnniversaries;
+		const remembered = showAnniversaries
+			? [...sheets, ...(await notes.noteAnniversaries(folder))]
+			: [];
 		const holidayName = (entries: SheetEntry[], date: CalendarDate): string =>
 			entries
 				.map((entry) => withYears(entry.description, yearsSince(entry, date)))
@@ -317,12 +319,10 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 				markers: notes.markers(date, folder),
 				events: [...written, ...repeated].sort((a, b) => a.start - b.start),
 				occurrences,
-				anniversaries: showAnniversaries
-					? anniversariesOn(sheets, date).map(({ anniversary, scope }) => ({
-							...anniversary,
-							file: scope.file,
-						}))
-					: [],
+				anniversaries: anniversariesOn(remembered, date).map(({ anniversary, scope }) => ({
+					...anniversary,
+					file: scope.file,
+				})),
 				holiday: showHolidays && holidays.length > 0 ? holidayName(holidays, date) : null,
 			};
 		};
