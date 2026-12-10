@@ -42,19 +42,19 @@ test('names that stand for days off', () => {
 test('rules use month numbers and symbols', () => {
 	const { allowances, invalidLines } = parse([
 		'### 🌴🏖️ Vacaciones',
-		'- total: 27',
-		'- months:13',
-		'- count: all',
-		'- 07..08: >=15',
-		'- *: <=10',
-		'- 12..01: >=2,<=8',
-		'- 13: <= 1',
-		'- julio: >=3',
-		'- 07: 15',
+		'- days-per-year: 27',
+		'- months-threshold:13',
+		'- counted-days: all',
+		'- months-07..08: >=15',
+		'- each-month: <=10',
+		'- months-12..01: >=2,<=8',
+		'- month-13: <=1',
+		'- month-julio: >=3',
+		'- month-07: >= 15',
 		'## Otra cosa',
-		'- total: 99',
+		'- days-per-year: 99',
 	]);
-	assert.deepEqual(invalidLines, ['- julio: >=3', '- 07: 15']);
+	assert.deepEqual(invalidLines, ['- month-julio: >=3', '- month-07: >= 15']);
 	assert.equal(allowances.length, 1);
 	const [rule] = allowances;
 	assert.deepEqual(
@@ -77,13 +77,13 @@ test('weekends and holidays do not count as working days', () => {
 	// 1 to 14 June 2026 holds ten working days.
 	const marked = days(2026, 6, 1, 14);
 	const today = makeDate(2026, 6, 1);
-	assert.deepEqual(check(['- total: 10'], marked, today), []);
-	assert.deepEqual(check(['- total: 9'], marked, today), [['over', 2026, 10, 9]]);
-	assert.deepEqual(check(['- total: 13', '- count: all'], marked, today), [
+	assert.deepEqual(check(['- days-per-year: 10'], marked, today), []);
+	assert.deepEqual(check(['- days-per-year: 9'], marked, today), [['over', 2026, 10, 9]]);
+	assert.deepEqual(check(['- days-per-year: 13', '- counted-days: all'], marked, today), [
 		['over', 2026, 14, 13],
 	]);
 	const holiday = checkAllowances(
-		parse(['- total: 9']).allowances,
+		parse(['- days-per-year: 9']).allowances,
 		MARKERS,
 		marked,
 		(date) => date.day === 4,
@@ -93,7 +93,7 @@ test('weekends and holidays do not count as working days', () => {
 });
 
 test('a minimum warns when its time is over or it cannot be met', () => {
-	const rules = ['- total: 20', '- 07..08: >=15'];
+	const rules = ['- days-per-year: 20', '- months-07..08: >=15'];
 	const early = makeDate(2026, 3, 1);
 	assert.deepEqual(check(rules, [], early), []);
 	// Seven days in June leave only thirteen for the summer.
@@ -102,7 +102,7 @@ test('a minimum warns when its time is over or it cannot be met', () => {
 });
 
 test('maximums apply to a period and to each month', () => {
-	const rules = ['- *: <=4', '- 06..07: <=6'];
+	const rules = ['- each-month: <=4', '- months-06..07: <=6'];
 	const marked = [...days(2026, 6, 1, 5), ...days(2026, 7, 6, 7)];
 	assert.deepEqual(check(rules, marked, makeDate(2026, 6, 1)), [
 		['max', 2026, 5, 4],
@@ -111,7 +111,8 @@ test('maximums apply to a period and to each month', () => {
 });
 
 test('January spends what is left of the previous year first', () => {
-	const rules = (year: number) => parse(['- total: 3', '- months: 13'], year).allowances;
+	const rules = (year: number) =>
+		parse(['- days-per-year: 3', '- months-threshold: 13'], year).allowances;
 	const both = [...rules(2026), ...rules(2027)];
 	// Two working days in December and three in January: 2027 gets two of them.
 	const marked = [...days(2026, 12, 1, 2), ...days(2027, 1, 11, 13)];
@@ -125,7 +126,12 @@ test('January spends what is left of the previous year first', () => {
 });
 
 test('each heading counts its own markers', () => {
-	const { allowances } = parse(['### 🌴', '- total: 5', '### Asuntos propios', '- total: 1']);
+	const { allowances } = parse([
+		'### 🌴',
+		'- days-per-year: 5',
+		'### Asuntos propios',
+		'- days-per-year: 1',
+	]);
 	const marked = [...days(2026, 6, 1, 2), ...days(2026, 6, 8, 9)].map((day) => ({
 		...day,
 		values: day.date.day > 5 ? ['🏠'] : ['🌴', '⭐'],
@@ -135,4 +141,35 @@ test('each heading counts its own markers', () => {
 		found.map(({ title, amount }) => [title, amount]),
 		[['Asuntos propios', 2]],
 	);
+});
+
+test('a missing key means that the limit does not exist', () => {
+	const later = makeDate(2028, 6, 1);
+	// No deadline: nothing expires, and what is left can be taken any later year.
+	const open = parse(['- days-per-year: 3']).allowances;
+	assert.equal(open[0]?.window, null);
+	const run = (marked: MarkedDay[]) => checkAllowances(open, MARKERS, marked, () => false, later);
+	assert.deepEqual(run([]), []);
+	assert.deepEqual(run(days(2027, 3, 1, 5)), []);
+	// No amount of days: only the written month limit applies.
+	assert.deepEqual(check(['- month-06: <=9'], days(2026, 6, 1, 12), later), [
+		['max', 2026, 10, 9],
+	]);
+	assert.deepEqual(check([], days(2026, 6, 1, 12), later), []);
+});
+
+test('month limits count the calendar, whatever balance pays the days', () => {
+	const both = [
+		...parse(['- days-per-year: 5'], 2026).allowances,
+		...parse(['- days-per-year: 5', '- month-07: >=5'], 2027).allowances,
+	];
+	// 5 to 9 July 2027 are working days paid with what 2026 left over.
+	const found = checkAllowances(
+		both,
+		MARKERS,
+		days(2027, 7, 5, 9),
+		() => false,
+		makeDate(2027, 9, 1),
+	);
+	assert.deepEqual(found, []);
 });

@@ -3,15 +3,15 @@
  *
  *     ## Rules
  *     ### 🌴 Vacation
- *     - total: 27
- *     - months: 13
- *     - 07..08: >=15
- *     - *: <=10
+ *     - days-per-year: 27
+ *     - months-threshold: 13
+ *     - months-07..08: >=15
+ *     - each-month: <=10
  *
- * Keys and values hold no words that depend on the language of the notes, apart
- * from `total`, `months` and `count`. The optional level 3 heading names the
- * markers the rules apply to. Rules never block anything: breaking them only
- * produces a warning.
+ * Neither keys nor values contain spaces, and they do not depend on the language
+ * of the notes. A limit whose key is missing does not exist. The optional level 3
+ * heading names the markers the rules apply to. Rules never block anything:
+ * breaking them only produces a warning.
  *
  * This module has no Obsidian imports.
  */
@@ -41,8 +41,8 @@ export interface Allowance {
 	/** Text of the heading without its marks; empty when there is none. */
 	title: string;
 	total: number | null;
-	/** Months, from January of the year, in which its days can be taken. */
-	window: number;
+	/** Months, from January of the year, to take its days; null has no deadline. */
+	window: number | null;
 	/** Count weekends and holidays too. */
 	natural: boolean;
 	limits: Limit[];
@@ -69,7 +69,7 @@ export interface Violation {
 	period: Period | null;
 }
 
-const DEFAULT_WINDOW = 12;
+const MONTHS_IN_YEAR = 12;
 const MAX_WINDOW = 36;
 
 /** Month `07`, or range `07..08`; `12..01` ends in the following year. */
@@ -81,23 +81,23 @@ function parsePeriod(text: string): Period | null {
 	const from = Number(match[1]);
 	let to = Number(match[2] ?? match[1]);
 	if (to < from) {
-		to += 12;
+		to += MONTHS_IN_YEAR;
 	}
 	return from >= 1 && to >= from && to <= MAX_WINDOW ? { from, to } : null;
 }
 
-/** Apply a `total`, `months` or `count` item, or return false. */
+/** Apply a `days-per-year`, `months-threshold` or `counted-days` item. */
 function applyOption(allowance: Allowance, key: string, value: string): boolean {
 	const amount = /^\d+$/.test(value) ? Number(value) : null;
-	if (key === 'total' && amount !== null) {
+	if (key === 'days-per-year' && amount !== null) {
 		allowance.total = amount;
 		return true;
 	}
-	if (key === 'months' && amount !== null && amount >= 1 && amount <= MAX_WINDOW) {
+	if (key === 'months-threshold' && amount !== null && amount >= 1 && amount <= MAX_WINDOW) {
 		allowance.window = amount;
 		return true;
 	}
-	if (key === 'count' && (value === 'all' || value === 'work')) {
+	if (key === 'counted-days' && (value === 'all' || value === 'working')) {
 		allowance.natural = value === 'all';
 		return true;
 	}
@@ -106,16 +106,18 @@ function applyOption(allowance: Allowance, key: string, value: string): boolean 
 
 /** Apply one `key: value` item to the allowance, or return false. */
 function applyItem(allowance: Allowance, text: string): boolean {
-	// Spaces carry no meaning, and `*` alone is a key rather than emphasis.
-	const match = /^([^:]+):(.*)$/.exec(text.replace(/[\s`]/g, '').toLowerCase());
+	// The only space expected is the one after the colon.
+	const match = /^([^\s:]+):\s*(\S+)$/.exec(text.trim().toLowerCase());
 	const key = match?.[1] ?? '';
 	const value = match?.[2] ?? '';
 	if (applyOption(allowance, key, value)) {
 		return true;
 	}
 
-	const period = key === '*' ? null : parsePeriod(key);
-	if (period === null && key !== '*') {
+	const each = key === 'each-month';
+	const months = /^months?-(.+)$/.exec(key)?.[1];
+	const period = months === undefined ? null : parsePeriod(months);
+	if (period === null && !each) {
 		return false;
 	}
 	const limits: Limit[] = [];
@@ -162,7 +164,7 @@ export function parseAllowances(
 			year,
 			...headingMarks(heading),
 			total: null,
-			window: DEFAULT_WINDOW,
+			window: null,
 			natural: false,
 			limits: [],
 		};
@@ -202,54 +204,75 @@ function monthEnd(year: number, month: number): CalendarDate {
 	return makeDate(first.year, first.month, daysInMonth(first.year, first.month));
 }
 
+/** Last day of the deadline, or of the year itself when there is none. */
 export function windowEnd(allowance: Allowance): CalendarDate {
-	return monthEnd(allowance.year, allowance.window);
+	return monthEnd(allowance.year, allowance.window ?? MONTHS_IN_YEAR);
+}
+
+/** Dates marked with any of those markers, in order. */
+function markedDates(marks: ReadonlySet<string>, days: readonly MarkedDay[]): CalendarDate[] {
+	return days
+		.filter((day) => day.values.some((value) => marks.has(markKey(value))))
+		.map((day) => day.date)
+		.sort(diffDays);
 }
 
 /**
- * Give each marked day to one allowance of the same markers. Days left over from
- * an earlier year are used first, then those of the year of the date.
+ * Take each date from the balance of one allowance. What is left of an earlier
+ * year is used first, then the year of the date, and last an earlier year whose
+ * deadline still covers it.
  */
 function distribute(
 	chain: readonly Allowance[],
-	marks: ReadonlySet<string>,
-	days: readonly MarkedDay[],
-	isHoliday: (date: CalendarDate) => boolean,
-): Map<Allowance, CalendarDate[]> {
-	const taken = new Map(chain.map((allowance) => [allowance, [] as CalendarDate[]]));
-	const marked = days
-		.filter((day) => day.values.some((value) => marks.has(markKey(value))))
-		.sort((first, second) => diffDays(first.date, second.date));
-	for (const { date } of marked) {
-		const free = isWeekend(date) || isHoliday(date);
+	dates: readonly CalendarDate[],
+	counts: (allowance: Allowance, date: CalendarDate) => boolean,
+): Map<Allowance, number> {
+	const used = new Map(chain.map((allowance) => [allowance, 0]));
+	for (const date of dates) {
 		const candidates = chain.filter((allowance) => {
 			const month = monthOf(allowance, date);
-			return month >= 1 && month <= allowance.window && (allowance.natural || !free);
+			const open = allowance.window === null || month <= allowance.window;
+			return month >= 1 && open && counts(allowance, date);
 		});
 		const pending = candidates.find(
 			(allowance) =>
 				allowance.year < date.year &&
 				allowance.total !== null &&
-				(taken.get(allowance)?.length ?? 0) < allowance.total,
+				(used.get(allowance) ?? 0) < allowance.total,
 		);
 		const chosen =
 			pending ??
 			candidates.find((allowance) => allowance.year === date.year) ??
-			candidates[candidates.length - 1];
+			candidates.filter((allowance) => allowance.window !== null).pop();
 		if (chosen) {
-			taken.get(chosen)?.push(date);
+			used.set(chosen, (used.get(chosen) ?? 0) + 1);
 		}
 	}
-	return taken;
+	return used;
 }
 
+/** Days of earlier years still available in a given month of this allowance. */
+function carried(allowance: Allowance, month: number, used: Map<Allowance, number>): number {
+	const start = makeDate(allowance.year, month, 1);
+	return [...used].reduce((sum, [earlier, taken]) => {
+		const open = earlier.window === null || diffDays(windowEnd(earlier), start) >= 0;
+		const usable = earlier.year < allowance.year && earlier.total !== null && open;
+		return usable ? sum + Math.max(0, (earlier.total ?? 0) - taken) : sum;
+	}, 0);
+}
+
+/**
+ * Compare an allowance with its balance and with the calendar: limits of months
+ * count every marked date in them, whatever the balance it was taken from.
+ */
 function check(
 	allowance: Allowance,
+	balances: Map<Allowance, number>,
 	dates: readonly CalendarDate[],
 	today: CalendarDate,
 ): Violation[] {
-	const { year, title, total } = allowance;
-	const used = dates.length;
+	const { year, title, total, window } = allowance;
+	const used = balances.get(allowance) ?? 0;
 	const found: Violation[] = [];
 	const add = (
 		kind: Violation['kind'],
@@ -262,13 +285,14 @@ function check(
 	if (total !== null && used > total) {
 		add('over', used, total, null);
 	}
-	if (total !== null && used < total && diffDays(today, windowEnd(allowance)) > 0) {
+	const closed = window !== null && diffDays(today, windowEnd(allowance)) > 0;
+	if (total !== null && used < total && closed) {
 		add('expired', total - used, total, null);
 	}
 	for (const { kind, amount, period } of allowance.limits) {
 		const periods = period
 			? [period]
-			: Array.from({ length: allowance.window }, (_, index) => ({
+			: Array.from({ length: window ?? MONTHS_IN_YEAR }, (_, index) => ({
 					from: index + 1,
 					to: index + 1,
 				}));
@@ -285,7 +309,10 @@ function check(
 			}
 			// A minimum is broken once its time is over, or it can no longer be met.
 			const over = diffDays(today, monthEnd(year, span.to)) > 0;
-			const impossible = total !== null && total - (used - count) < amount;
+			const impossible =
+				total !== null &&
+				count + Math.max(0, total - used) + carried(allowance, span.from, balances) <
+					amount;
 			if (count < amount && (over || impossible)) {
 				add(kind, count, amount, span);
 			}
@@ -309,13 +336,21 @@ export function checkAllowances(
 		entry.chain.push(allowance);
 		chains.set(key, entry);
 	}
+	const counts = (allowance: Allowance, date: CalendarDate): boolean =>
+		allowance.natural || !(isWeekend(date) || isHoliday(date));
 	return [...chains.values()].flatMap(({ marks, chain }) => {
+		const dates = markedDates(marks, days);
+		const balances = distribute(chain, dates, counts);
 		const marker = definitions.find((definition) => marks.has(markKey(definition.value)));
-		return [...distribute(chain, marks, days, isHoliday)].flatMap(([allowance, dates]) => {
+		return chain.flatMap((allowance) => {
 			// A heading made only of marks takes the name of the marker.
 			const named = allowance.marks.length > 0 ? (marker?.label ?? '') : '';
 			const title = allowance.title || named;
-			return check(allowance, dates, today).map((violation) => ({ ...violation, title }));
+			const counted = dates.filter((date) => counts(allowance, date));
+			return check(allowance, balances, counted, today).map((violation) => ({
+				...violation,
+				title,
+			}));
 		});
 	});
 }

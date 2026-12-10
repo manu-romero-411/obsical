@@ -280,48 +280,140 @@ and ignored.
 
 ## Rules for days off
 
-Write them in the note of the year, `<year>/<year>.md`, which also works as the
-folder note of that year. Broken rules are shown in red above the calendar;
-nothing is ever blocked.
+Rules describe how many days off you have and when you may take them. A broken
+rule is shown in red above the calendar. Nothing is ever blocked.
+
+### Where to write them
+
+In the note of the year, `<year>/<year>.md` inside the daily notes folder, which
+also works as the folder note of that year. They apply to the year of the note,
+under the level 2 heading `Rules`. Both the path and the heading are settings.
+
+```markdown
+# 2026
+
+## Rules
+
+### 🌴 Vacation
+
+- days-per-year: 27
+- months-threshold: 13
+- months-07..08: >=15
+- month-12: <=5
+- each-month: <=10
+```
+
+### Syntax
+
+One rule per list item, written as `key: value`. Keys and values contain no
+spaces; the only space goes after the colon, and it is optional. Both are in
+lower case in any language (capital letters are accepted).
+
+**A rule that is not written does not exist.** There are no hidden limits: a note
+with only `month-12: <=5` limits December and nothing else.
+
+| Key                | Value              | Meaning                                       | If missing            |
+| ------------------ | ------------------ | --------------------------------------------- | --------------------- |
+| `days-per-year`    | number             | Days off earned in the year                   | No limit on the total |
+| `months-threshold` | `1` to `36`        | Months, from 1 January, to take those days    | No deadline           |
+| `month-MM`         | condition          | Limit for one month                           | No limit              |
+| `months-MM..MM`    | condition          | Limit for a range of months, taken as a whole | No limit              |
+| `each-month`       | condition          | Limit for every month, one at a time          | No limit              |
+| `counted-days`     | `working` or `all` | Which marked days are subtracted and counted  | `working`             |
+
+`counted-days` is not a limit but a way of counting. With `working`, weekends and
+holidays of the [sheets](#holidays-and-anniversaries) are not counted, even if
+marked. With `all`, every marked day is.
+
+#### Months
+
+- `MM` is the month number: `07` or `7` is July.
+- A range includes both ends: `07..08` is July and August together.
+- Numbers above 12 belong to the following year: `13` is the next January.
+- A range that goes backwards crosses the year: `12..01` is the same as `12..13`.
+- `each-month` covers the months of `months-threshold`, or twelve without it.
+
+#### Conditions
+
+| Condition  | Meaning                    |
+| ---------- | -------------------------- |
+| `>=5`      | At least 5 days            |
+| `<=10`     | At most 10 days            |
+| `>=5,<=10` | Both, separated by a comma |
+
+For an exact number, write both: `>=15,<=15`.
+
+### Which markers they apply to
+
+The level 3 heading says it. Use one heading for each separate balance.
+
+| Heading                       | Applies to                                 |
+| ----------------------------- | ------------------------------------------ |
+| `### 🌴` or `### 🌴 Vacation` | Days marked 🌴                             |
+| `### 🌴🏖️ Summer`             | Days marked with either, as one balance    |
+| `### Personal days`           | The marker with that name, if there is one |
+| none, or any other text       | Every [marker for days off](#the-calendar) |
+
+Markers can also be `icon:<id>` or Iconize shortcodes. The text after them is the
+name shown in the warnings.
+
+### How days are counted
+
+- A day counts when its daily note has the marker, whether past or planned.
+- `days-per-year` is a balance. Days left over from an earlier year are spent
+  first: until its `months-threshold` ends, or for good without one.
+- `month-MM`, `months-MM..MM` and `each-month` look at the calendar: they count
+  the marked days of those months, whichever year's balance pays for them.
+- Rules of one year are not copied to the next one: write them in each note.
+
+### Warnings
+
+| Warning        | When                                                           |
+| -------------- | -------------------------------------------------------------- |
+| Too many days  | The balance of `days-per-year` is exceeded                     |
+| Days not taken | `months-threshold` is over and days are left                   |
+| Maximum        | A `<=` condition is exceeded                                   |
+| Minimum        | A `>=` period is over, or the days left can no longer reach it |
+
+Lines that are not understood are listed above the calendar.
+
+### Examples
+
+Spain, where days can be taken until January of the next year:
+
+```markdown
+## Rules
+
+- days-per-year: 22
+- months-threshold: 13
+```
+
+A company that closes in August and limits December:
+
+```markdown
+## Rules
+
+- days-per-year: 27
+- month-08: >=15
+- month-12: <=5
+```
+
+Two separate balances, one of them in calendar days:
 
 ```markdown
 ## Rules
 
 ### 🌴 Vacation
 
-- total: 27
-- months: 13
-- 07..08: >=15
-- 12: <=5
-- *: <=10
+- days-per-year: 30
+- counted-days: all
+- months-threshold: 12
+
+### 🏠 Personal days
+
+- days-per-year: 6
+- each-month: <=2
 ```
-
-| Item         | Meaning                                               |
-| ------------ | ----------------------------------------------------- |
-| `total: 27`  | Days available for that year                          |
-| `months: 13` | Months from 1 January to take them (default 12)       |
-| `count: all` | Count weekends and holidays too (default: `work`)     |
-| `07: <=10`   | At most 10 days in July                               |
-| `07: >=5`    | At least 5 days in July                               |
-| `07..08: …`  | Same, in a range; `12..01` ends in the following year |
-| `*: …`       | Same, in every month of the window, one at a time     |
-
-Several conditions are separated by commas, as in `07..08: >=10,<=20`. Months
-above 12 belong to the following year: `13` is the next January.
-
-The level 3 heading says which markers the rules are about: begin it with one or
-more emojis, `icon:<id>` or shortcodes. A heading without them applies to the
-marker with that name, or else to every marker for days off, as do items written
-without a heading. Use one heading for each separate balance.
-
-How days are counted:
-
-- Marked days count whether they are past or planned.
-- With a window longer than 12 months, a day of January spends first what is left
-  of the previous year.
-- A maximum warns as soon as it is exceeded. A minimum warns when its period is
-  over, or when the days left in the total can no longer fill it.
-- Days left when the window ends are reported too.
 
 ## Settings
 
