@@ -1,11 +1,10 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
+	"id": "obsical",
+	"name": "Obsical",
 	"version": "1.0.0",
-	"minAppVersion": "1.0.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"minAppVersion": "1.8.7",
+	"description": "Month and week calendars for daily notes, with emoji markers, timed tasks and holidays.",
+	"author": "manu-romero-411",
+	"authorUrl": "https://github.com/manu-romero-411",
 	"isDesktopOnly": false
 }

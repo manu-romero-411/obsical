@@ -1,8 +1,484 @@
-/*
+/* @settings
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
-
-If your plugin does not need CSS, delete this file.
-
+name: Obsical
+id: obsical
+settings:
+  -
+    id: obsical-weekend-background
+    title: Weekend and holiday background
+    title.es: Fondo de fines de semana y festivos
+    type: variable-themed-color
+    format: hex
+    opacity: true
+    default-light: '#'
+    default-dark: '#'
+  -
+    id: obsical-weekend-color
+    title: Weekend and holiday text color
+    title.es: Color del texto de fines de semana y festivos
+    type: variable-themed-color
+    format: hex
+    default-light: '#'
+    default-dark: '#'
+  -
+    id: obsical-border-color
+    title: Grid line color
+    title.es: Color de las líneas
+    type: variable-themed-color
+    format: hex
+    default-light: '#'
+    default-dark: '#'
+  -
+    id: obsical-day-height
+    title: Minimum day height (month view)
+    title.es: Altura mínima del día (vista de mes)
+    type: variable-number-slider
+    default: 68
+    min: 44
+    max: 160
+    step: 4
+    format: px
+  -
+    id: obsical-event-color
+    title: Time capsule color
+    title.es: Color de las cápsulas de hora
+    type: variable-themed-color
+    format: hex
+    default-light: '#0057ff'
+    default-dark: '#2f7bff'
 */
+
+.obsical {
+	--obsical-line: var(--obsical-border-color, var(--background-modifier-border));
+	--obsical-weekend-bg: var(--obsical-weekend-background, var(--background-secondary));
+	--obsical-weekend-fg: var(--obsical-weekend-color, var(--text-accent));
+	--obsical-electric: var(--obsical-event-color, #0057ff);
+
+	container-type: inline-size;
+	font-size: var(--font-ui-small);
+	line-height: var(--line-height-tight);
+}
+
+.obsical-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-2);
+}
+
+.obsical-navigation,
+.obsical-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-2);
+}
+
+.obsical button {
+	cursor: var(--cursor);
+}
+
+.obsical button.clickable-icon,
+.obsical button.obsical-plain,
+.obsical button.obsical-title,
+.obsical button.obsical-switch:not(.is-active),
+.obsical button.obsical-period {
+	background: transparent;
+	box-shadow: none;
+}
+
+.obsical button.obsical-title {
+	min-width: 12em;
+	color: var(--text-normal);
+	font-size: var(--font-ui-medium);
+	font-weight: var(--font-semibold);
+}
+
+.obsical button.obsical-title:disabled {
+	opacity: 1;
+	cursor: default;
+}
+
+.obsical button.obsical-title:not(:disabled):hover,
+.obsical button.obsical-switch:not(.is-active):hover,
+.obsical button.obsical-plain:hover,
+.obsical button.obsical-period:hover {
+	background: var(--background-modifier-hover);
+}
+
+.obsical button.obsical-switch.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.obsical-warning {
+	margin-bottom: var(--size-4-2);
+	color: var(--text-warning);
+}
+
+/* Leave room for the "edit block" button of Live Preview. */
+.cm-preview-code-block .obsical-header {
+	padding-right: 32px;
+}
+
+/* Day grid: a single thin line between cells, no stripes or filled headers. */
+.obsical-grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	border-left: 1px solid var(--obsical-line);
+	border-top: 1px solid var(--obsical-line);
+}
+
+.obsical-grid.has-week-numbers {
+	grid-template-columns: 2.4em repeat(7, minmax(0, 1fr));
+}
+
+.obsical-weekday,
+.obsical-week-number,
+.obsical-day {
+	border-right: 1px solid var(--obsical-line);
+	border-bottom: 1px solid var(--obsical-line);
+}
+
+.obsical-weekday {
+	padding: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	text-align: center;
+	text-transform: capitalize;
+}
+
+.obsical-week-number {
+	display: flex;
+	justify-content: center;
+	padding-top: var(--size-2-2);
+}
+
+.obsical .obsical-week-number button {
+	height: auto;
+	padding: var(--size-2-1) var(--size-2-2);
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.obsical-day {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-1);
+	min-width: 0;
+	min-height: var(--obsical-day-height, 68px);
+	padding: var(--size-2-1);
+}
+
+.obsical-view-week .obsical-day {
+	min-height: calc(var(--obsical-day-height, 68px) * 2);
+}
+
+.obsical-weekday.is-off {
+	color: var(--obsical-weekend-fg);
+}
+
+.obsical-day.is-off {
+	background: var(--obsical-weekend-bg);
+}
+
+.obsical-day-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.obsical button.obsical-day-number {
+	min-width: 1.8em;
+	height: 1.8em;
+	padding: 0 var(--size-2-2);
+	border-radius: 1em;
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.obsical .has-note button.obsical-day-number {
+	color: var(--text-normal);
+	font-weight: var(--font-bold);
+}
+
+.obsical .is-off button.obsical-day-number {
+	color: var(--obsical-weekend-fg);
+}
+
+.obsical .is-today button.obsical-day-number {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.obsical button.obsical-day-menu {
+	width: auto;
+	height: auto;
+	padding: var(--size-2-1);
+	opacity: 0.35;
+}
+
+.obsical-day:hover button.obsical-day-menu,
+.obsical button.obsical-day-menu:focus-visible {
+	opacity: 1;
+}
+
+/* Fade the content only, so that the grid lines stay uniform. */
+.obsical-day.is-outside > * {
+	opacity: 0.45;
+}
+
+.obsical-markers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-1);
+	padding: 0 var(--size-2-1);
+	font-size: var(--font-ui-medium);
+}
+
+.obsical-marker {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.2em;
+}
+
+.obsical-marker svg,
+.obsical-marker .svg-icon {
+	width: 1.1em;
+	height: 1.1em;
+}
+
+.theme-dark .obsical {
+	--obsical-electric: var(--obsical-event-color, #2f7bff);
+}
+
+.obsical-day-name {
+	display: none;
+	color: var(--text-muted);
+	text-transform: capitalize;
+}
+
+.obsical-day-head button.obsical-day-menu {
+	margin-left: auto;
+}
+
+.obsical-holiday-name {
+	padding: 0 var(--size-2-1);
+	color: var(--obsical-weekend-fg);
+	font-size: var(--font-ui-smaller);
+}
+
+/* Tasks and events */
+.obsical-events {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-1);
+	min-width: 0;
+}
+
+.obsical button.obsical-event {
+	display: block;
+	width: 100%;
+	height: auto;
+	padding: var(--size-2-1);
+	overflow: hidden;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.5;
+	text-align: left;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.obsical button.obsical-event:hover {
+	background: var(--background-modifier-hover);
+}
+
+.obsical-capsule {
+	display: inline-block;
+	margin-right: var(--size-2-1);
+	padding: 0 5px;
+	border: 1px solid var(--obsical-electric);
+	border-radius: 1em;
+	font-size: 0.92em;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+
+.obsical-start {
+	background: var(--obsical-electric);
+	color: #fff;
+	font-weight: var(--font-semibold);
+}
+
+.obsical-duration {
+	color: var(--obsical-electric);
+}
+
+.obsical-event.is-done {
+	opacity: 0.55;
+}
+
+.obsical-event.is-done .obsical-event-title {
+	text-decoration: line-through;
+}
+
+.obsical button.obsical-more {
+	align-self: flex-start;
+	height: auto;
+	padding: 0 var(--size-2-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+/* Year and decade views */
+.obsical-periods {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--size-4-2);
+}
+
+.obsical button.obsical-period {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: var(--size-4-1);
+	height: auto;
+	min-height: 4.5em;
+	padding: var(--size-4-2);
+	border: 1px solid var(--obsical-line);
+	white-space: normal;
+}
+
+.obsical button.obsical-period.is-today {
+	border-color: var(--interactive-accent);
+}
+
+.obsical-period-summary {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.obsical-total {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-1);
+}
+
+/* Marker drop-down (appended to the document body) */
+.menu.obsical-popover {
+	position: fixed;
+	z-index: var(--layer-menu);
+	min-width: 12em;
+	max-height: 60vh;
+	overflow-y: auto;
+}
+
+.obsical-popover-title,
+.obsical-popover-empty {
+	max-width: 18em;
+	padding: var(--size-4-1) var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.menu .menu-item.obsical-popover-item {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	cursor: var(--cursor);
+}
+
+.menu .menu-item.obsical-popover-item:hover {
+	background: var(--background-modifier-hover);
+}
+
+.obsical-popover-item input {
+	margin: 0;
+}
+
+/* Settings */
+.obsical-icon-suggestion {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.obsical-marker-setting .setting-item-name {
+	font-size: var(--font-ui-large);
+}
+
+/* Narrow panes and phones */
+@container (max-width: 480px) {
+	/* The week becomes a vertical agenda. */
+	.obsical-view-week .obsical-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.obsical-view-week .obsical-weekday {
+		display: none;
+	}
+
+	.obsical-view-week .obsical-day {
+		min-height: 0;
+		padding: var(--size-4-1);
+	}
+
+	.obsical-view-week .obsical-day-name {
+		display: inline;
+		margin-left: var(--size-4-1);
+	}
+
+	/* Month cells are too small for titles: only the start times remain. */
+	.obsical-view-month .obsical-duration,
+	.obsical-view-month .obsical-event-title {
+		display: none;
+	}
+
+	.obsical-view-month button.obsical-event {
+		padding: 0;
+		text-align: center;
+	}
+
+	.obsical-view-month .obsical-capsule {
+		margin: 0;
+		padding: 0 2px;
+		font-size: 0.8em;
+	}
+
+	.obsical-periods {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.obsical-day {
+		padding: 1px;
+	}
+
+	.obsical button.obsical-day-number {
+		min-width: 1.5em;
+		height: 1.5em;
+		padding: 0;
+	}
+
+	.obsical button.obsical-day-menu {
+		padding: 0;
+	}
+
+	.obsical-day-head {
+		flex-wrap: wrap;
+	}
+
+	.obsical-markers {
+		padding: 0;
+		font-size: var(--font-ui-smaller);
+	}
+}

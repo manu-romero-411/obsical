@@ -1,0 +1,152 @@
+/** Access to the daily notes of the vault. */
+
+import { type App, moment, normalizePath, TFile } from 'obsidian';
+import { DEFAULT_HOLIDAYS_PATH, type ObsicalSettings } from '../settings';
+import { type CalendarDate, toIsoDate } from '../utils/dates';
+import { type CalendarEvent, parseEvents, parseSectionNames } from '../utils/events';
+import { parseHolidays } from '../utils/holidays';
+import {
+	type MarkerDefinition,
+	parseMarkerData,
+	PROPERTY_NAME,
+	toggleMarker,
+} from '../utils/markers';
+
+function orDefault(format: string | undefined, fallback: string): string {
+	const trimmed = format?.trim() ?? '';
+	return trimmed === '' ? fallback : trimmed;
+}
+
+export class DailyNotes {
+	/** Writes are serialized so that quick clicks never create the same note twice. */
+	private queue: Promise<unknown> = Promise.resolve();
+
+	constructor(
+		private readonly app: App,
+		private readonly settings: () => ObsicalSettings,
+	) {}
+
+	pathFor(date: CalendarDate, folder = this.settings().folder): string {
+		const name = moment(toIsoDate(date), 'YYYY-MM-DD').format(this.settings().pathFormat);
+		return normalizePath(`${folder}/${name}.md`);
+	}
+
+	find(date: CalendarDate, folder?: string): TFile | null {
+		return this.app.vault.getFileByPath(this.pathFor(date, folder));
+	}
+
+	markers(date: CalendarDate, folder?: string): string[] {
+		const file = this.find(date, folder);
+		if (!file) {
+			return [];
+		}
+		const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
+		return parseMarkerData(frontmatter?.[PROPERTY_NAME]);
+	}
+
+	/** Timed items of a note. The file is only read if it has a matching heading. */
+	async events(file: TFile): Promise<CalendarEvent[]> {
+		const sections = parseSectionNames(this.settings().eventSections);
+		const headings = this.app.metadataCache.getFileCache(file)?.headings ?? [];
+		const relevant = headings.some(
+			(item) => item.level === 2 && sections.has(item.heading.trim().toLocaleLowerCase()),
+		);
+		return relevant ? parseEvents(await this.app.vault.cachedRead(file), sections) : [];
+	}
+
+	holidaysPathFor(year: number, folder = this.settings().folder): string {
+		const configured = this.settings().holidaysPath.trim() || DEFAULT_HOLIDAYS_PATH;
+		const name = configured.replace(/\.md$/i, '').replaceAll('{year}', String(year));
+		return normalizePath(`${folder}/${name}.md`);
+	}
+
+	/** Map from ISO date to holiday name; empty when the year has no file. */
+	async holidays(year: number, folder?: string): Promise<Map<string, string>> {
+		const file = this.app.vault.getFileByPath(this.holidaysPathFor(year, folder));
+		return file ? parseHolidays(await this.app.vault.cachedRead(file), year) : new Map();
+	}
+
+	ensure(date: CalendarDate, folder?: string): Promise<TFile> {
+		return this.enqueue(() => this.getOrCreate(date, folder));
+	}
+
+	/** Toggle a marker and return the values now stored in the note. */
+	setMarker(
+		date: CalendarDate,
+		value: string,
+		enabled: boolean,
+		definitions: readonly MarkerDefinition[],
+		folder?: string,
+	): Promise<string[]> {
+		return this.enqueue(async () => {
+			const existing = this.find(date, folder);
+			if (!existing && !enabled) {
+				return [];
+			}
+			const file = existing ?? (await this.getOrCreate(date, folder));
+			let result: string[] = [];
+			await this.app.fileManager.processFrontMatter(
+				file,
+				(frontmatter: Record<string, unknown>) => {
+					const current = parseMarkerData(frontmatter[PROPERTY_NAME]);
+					result = toggleMarker(current, value, enabled, definitions);
+					if (result.length > 0) {
+						frontmatter[PROPERTY_NAME] = result;
+					} else {
+						Reflect.deleteProperty(frontmatter, PROPERTY_NAME);
+					}
+				},
+			);
+			return result;
+		});
+	}
+
+	private enqueue<T>(task: () => Promise<T>): Promise<T> {
+		const result = this.queue.then(task);
+		this.queue = result.catch(() => undefined);
+		return result;
+	}
+
+	private async getOrCreate(date: CalendarDate, folder?: string): Promise<TFile> {
+		const path = this.pathFor(date, folder);
+		const existing = this.app.vault.getFileByPath(path);
+		if (existing) {
+			return existing;
+		}
+		await this.createFolders(path);
+		return this.app.vault.create(path, await this.initialContent(date, path));
+	}
+
+	private async createFolders(filePath: string): Promise<void> {
+		const parts = filePath.split('/').slice(0, -1);
+		for (let depth = 1; depth <= parts.length; depth++) {
+			const folder = parts.slice(0, depth).join('/');
+			if (!this.app.vault.getFolderByPath(folder)) {
+				await this.app.vault.createFolder(folder);
+			}
+		}
+	}
+
+	private async initialContent(date: CalendarDate, path: string): Promise<string> {
+		const templatePath = this.settings().templatePath.trim();
+		if (templatePath === '') {
+			return '';
+		}
+		const withExtension = templatePath.endsWith('.md') ? templatePath : `${templatePath}.md`;
+		const template = this.app.vault.getFileByPath(normalizePath(withExtension));
+		if (!template) {
+			return '';
+		}
+		const day = moment(toIsoDate(date), 'YYYY-MM-DD');
+		const title = path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
+		const content = await this.app.vault.cachedRead(template);
+		return content
+			.replace(/\{\{\s*date\s*(?::([^}]*))?\}\}/gi, (_, format?: string) =>
+				day.format(orDefault(format, 'YYYY-MM-DD')),
+			)
+			.replace(/\{\{\s*time\s*(?::([^}]*))?\}\}/gi, (_, format?: string) =>
+				moment().format(orDefault(format, 'HH:mm')),
+			)
+			.replace(/\{\{\s*title\s*\}\}/gi, () => title);
+	}
+}

@@ -1,43 +1,58 @@
-import { App, PluginSettingTab, Setting } from 'obsidian';
-import MyPlugin from './main';
+/** Persisted settings and their defaults. */
 
-/** The settings this plugin saves. */
-export interface MyPluginSettings {
-	/** An example text setting. */
-	mySetting: string;
+import { t } from './i18n';
+import type { Weekday, WeekNumbering } from './utils/dates';
+import type { MarkerDefinition } from './utils/markers';
+
+export interface ObsicalSettings {
+	folder: string;
+	pathFormat: string;
+	templatePath: string;
+	confirmCreate: boolean;
+	defaultView: 'week' | 'month';
+	firstDay: Weekday;
+	highlightWeekends: boolean;
+	adjacentDays: boolean;
+	weekNumbers: boolean;
+	weekNumbering: WeekNumbering;
+	markers: MarkerDefinition[];
+	showEvents: boolean;
+	/** Comma separated names of the level 2 headings that hold events. */
+	eventSections: string;
+	/** Events listed per day in the month view; 0 means all of them. */
+	maxEvents: number;
+	showHolidays: boolean;
+	/** Path inside the daily notes folder; `{year}` is replaced. */
+	holidaysPath: string;
 }
 
-/** The value of each setting until the user changes it. */
-export const DEFAULT_SETTINGS: MyPluginSettings = {
-	mySetting: 'default',
-};
+export const DEFAULT_PATH_FORMAT = 'YYYY/MM/DD';
+export const DEFAULT_HOLIDAYS_PATH = '{year}/_bank_holidays';
 
-/** The plugin's tab in the Obsidian settings window. */
-export class SampleSettingTab extends PluginSettingTab {
-	plugin: MyPlugin;
-
-	constructor(app: App, plugin: MyPlugin) {
-		super(app, plugin);
-		this.plugin = plugin;
-	}
-
-	/** Builds the tab's content each time the user opens it. */
-	display(): void {
-		const { containerEl } = this;
-
-		containerEl.empty();
-
-		new Setting(containerEl)
-			.setName('Settings #1')
-			.setDesc("It's a secret")
-			.addText((text) =>
-				text
-					.setPlaceholder('Enter your secret')
-					.setValue(this.plugin.settings.mySetting)
-					.onChange(async (value) => {
-						this.plugin.settings.mySetting = value;
-						await this.plugin.saveSettings();
-					}),
-			);
-	}
+/** Built on demand so that the default names follow the app language. */
+export function defaultSettings(): ObsicalSettings {
+	return {
+		folder: 'Daily',
+		pathFormat: DEFAULT_PATH_FORMAT,
+		templatePath: '',
+		confirmCreate: true,
+		defaultView: 'month',
+		firstDay: 1,
+		highlightWeekends: true,
+		adjacentDays: true,
+		weekNumbers: false,
+		weekNumbering: 'iso',
+		markers: [
+			{ value: '⭐', label: t('markerHighlight') },
+			{ value: '🏃', label: t('markerExercise') },
+			{ value: '📚', label: t('markerStudy') },
+			{ value: '💼', label: t('markerWork') },
+			{ value: '🎉', label: t('markerParty') },
+		],
+		showEvents: true,
+		eventSections: t('defaultSections'),
+		maxEvents: 3,
+		showHolidays: true,
+		holidaysPath: DEFAULT_HOLIDAYS_PATH,
+	};
 }

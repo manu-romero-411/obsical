@@ -1,108 +1,129 @@
-# Obsidian Sample Plugin
+# Obsical
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Month and week calendars for your Obsidian daily notes. Mark each day with emojis
+or icons, see your timed tasks and events, and shade holidays.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## Usage
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+Add a code block to any note:
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+````markdown
+```obsical
+view: month
+```
+````
 
-## First time developing plugins?
+All parameters are optional and override the plugin settings. Both `key: value`
+and `key = value` are accepted.
 
-Quick starting guide for new plugin devs:
+| Parameter       | Values                                   |
+| --------------- | ---------------------------------------- |
+| `view`          | `month`, `week`, `year`, `decade`        |
+| `date`          | `today`, `2026`, `2026-12`, `2026-12-10` |
+| `first-day`     | `monday` ... `sunday`                    |
+| `week-numbers`  | `true`, `false`                          |
+| `weekends`      | `true`, `false` (highlight them)         |
+| `adjacent-days` | `true`, `false`                          |
+| `folder`        | Daily notes folder for this block        |
+| `events`        | `true`, `false`                          |
+| `holidays`      | `true`, `false`                          |
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+In the calendar:
 
-## Releasing new releases
+- The arrows move to the previous or next period.
+- The title zooms out: week → month → year → decade.
+- A week number opens that week.
+- A day number opens its note.
+- The chevron next to a day opens the marker checklist. The note is created if
+  it does not exist; unchecking markers never deletes a note.
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+## Daily notes
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+The default layout is `Daily/YYYY/MM/DD.md`. Both the folder and the path format
+(Moment.js tokens) are configurable, as well as an optional template supporting
+`{{date}}`, `{{date:FORMAT}}`, `{{time}}` and `{{title}}`.
 
-## Adding your plugin to the community plugin list
-
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
-
-## How to use
-
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Document your code with TSDoc
-
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+```yaml
+---
+calendar-data:
+  - 🏃
+  - icon:lucide-heart
+---
 ```
 
-If you have multiple URLs, you can also do:
+## Tasks and events
 
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
+List items under the configured level 2 headings (`Tasks, Events` by default, or
+`Tareas, Eventos` in Spanish) appear in the calendar when they have a start time:
+
+```markdown
+## Tasks
+
+- [ ] Dentist [time:: 10:00] [duration:: 45m]
+- [x] Call the bank [time:: 9:00]
+
+## Events
+
+- Team dinner [time:: 21:30] [duration:: 2h30]
 ```
 
-## API Documentation
+- `time` (or `start`, `hora`, `inicio`) is mandatory, in 24-hour `H:MM` format.
+- `duration` (or `dur`, `duración`) is optional: `45`, `45m`, `2h`, `1h30`, `1.5h`
+  or `1:30`.
+- `(key:: value)` also works, as in Dataview. Checked tasks are struck through.
+- Select an item to open the note at that line.
 
-See https://docs.obsidian.md
+## Holidays
 
-## Contributing to this sample plugin
+Create one file per year, by default `<daily folder>/<year>/_bank_holidays.md`.
+The path is configurable; `{year}` is replaced.
 
-Only collaborators can open pull requests in this repository. To propose a change:
+```markdown
+## National
 
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
+- 01-01: New Year's Day
+- 01-06: Epiphany
 
-If you created your plugin from this template, remove this section from your README.
+## Local
+
+- 2026-06-24: Saint John
+```
+
+Each list item starting with `MM-DD` or `YYYY-MM-DD` is a holiday; other lines are
+ignored. Holidays are shaded like weekends. Their name is shown in the week view
+and in the tooltip of the day number.
+
+## Markers
+
+Configure them in the settings. A marker is an emoji or `icon:<id>`, where `<id>`
+is any icon registered in Obsidian: the bundled Lucide set and the custom icons
+added by the Iconify plugin. Plugins that do not register their icons in Obsidian
+are not listed.
+
+Removing or changing a marker in the settings does not rewrite existing notes.
+Old values are still shown and can be unchecked from the day's checklist.
+
+## Theming
+
+The calendar uses Obsidian CSS variables, so themes apply; the time capsules use
+their own electric blue. Shading, grid lines, capsule color and day height can be
+changed with the Style Settings plugin.
+
+## Installation
+
+Copy `main.js`, `manifest.json` and `styles.css` to
+`<vault>/.obsidian/plugins/obsical/` and enable the plugin.
+
+## Development
+
+```sh
+npm ci
+npm run build
+npm run lint
+npm test
+```
+
+To release, run `npm version patch` and push the tag.
+
+The settings screen uses the classic `display()` API to support Obsidian 1.8.7,
+so its options do not appear in the settings search of Obsidian 1.13 and later.

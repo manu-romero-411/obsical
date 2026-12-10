@@ -10,6 +10,7 @@ export default defineConfig(
 		'version-bump.mjs',
 		'versions.json',
 		'main.js',
+		'.test-build',
 		'package.json',
 		'package-lock.json',
 		'tsconfig.json',
@@ -29,4 +30,19 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		files: ['src/**/*.ts'],
+		rules: {
+			// The declarative settings API needs Obsidian 1.13; this plugin supports 1.8.7.
+			'obsidianmd/settings-tab/prefer-setting-definitions': 'off',
+		},
+	},
+	{
+		files: ['tests/**/*.ts'],
+		rules: {
+			'import/no-nodejs-modules': 'off',
+			'obsidianmd/no-nodejs-modules': 'off',
+			'@typescript-eslint/no-floating-promises': 'off',
+		},
+	},
 );
