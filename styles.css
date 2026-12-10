@@ -390,15 +390,43 @@ settings:
 	white-space: nowrap;
 }
 
-/* Year view */
+/* Year view: only divisors of twelve as columns, so every row is complete. */
 .obsical-year {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, 12em), 1fr));
-	gap: var(--size-4-3);
+	grid-template-columns: minmax(0, 1fr);
+	gap: 24px 20px;
 }
 
 .obsical-mini-month {
+	justify-self: center;
+	width: 100%;
 	min-width: 0;
+	max-width: 260px;
+}
+
+@container (min-width: 320px) {
+	.obsical-year {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@container (min-width: 560px) {
+	.obsical-year {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 28px 32px;
+	}
+}
+
+@container (min-width: 780px) {
+	.obsical-year {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+@container (min-width: 1180px) {
+	.obsical-year {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
 }
 
 .obsical button.obsical-mini-title {
