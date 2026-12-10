@@ -16,12 +16,12 @@ import {
 	weekDays,
 } from '../utils/dates';
 import { formatTime } from '../utils/events';
-import { isAnniversaryOn } from '../utils/holidays';
+import { anniversariesOn, holidaysOn, type SheetEntry, yearsSince } from '../utils/holidays';
 import { occursOn, type RecurringRule } from '../utils/recurrence';
 import { ConfirmCreateModal } from './confirm-modal';
 import type { CalendarContext, DayData, DayItem, ViewMode } from './context';
 import { renderDayGrid } from './day-grid';
-import { formatDate } from './dom';
+import { formatDate, withYears } from './dom';
 import { renderHeader } from './header';
 import { MarkerPopover } from './marker-popover';
 import { renderDecade, renderYear } from './period-grid';
@@ -280,26 +280,26 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 		const showHolidays = this.block.options.showHolidays ?? this.settings.showHolidays;
 
 		// Read even when not shaded: working-day rules always skip holidays.
-		const holidays = new Map<string, string>();
 		const years = new Set(weeks.flat().map((date) => date.year));
-		for (const year of years) {
-			for (const [date, name] of await notes.holidays(year, folder)) {
-				holidays.set(date, name);
-			}
-		}
+		const sheets = await notes.sheets(years, folder);
 		const { rules, invalidLines } = showEvents
 			? await notes.recurringRules(folder)
 			: { rules: [], invalidLines: [] };
 		const rulesFile = notes.recurringFile(folder);
 		const showAnniversaries =
 			this.block.options.showAnniversaries ?? this.settings.showAnniversaries;
-		const anniversaries = showAnniversaries ? await notes.anniversaries(folder) : [];
+		const holidayName = (entries: SheetEntry[], date: CalendarDate): string =>
+			entries
+				.map((entry) => withYears(entry.description, yearsSince(entry, date)))
+				.filter(Boolean)
+				.join(' / ');
 
 		const load = async (date: CalendarDate): Promise<DayData> => {
 			const file = notes.find(date, folder);
 			const iso = toIsoDate(date);
+			const holidays = holidaysOn(sheets, date);
 			const occurrences = rules
-				.filter((rule) => occursOn(rule, date, holidays.has(iso)))
+				.filter((rule) => occursOn(rule, date, holidays.length > 0))
 				.sort((a, b) => a.event.start - b.event.start)
 				.map((rule) => ({ rule, skipped: rule.except.has(iso) }));
 			const written: DayItem[] =
@@ -317,8 +317,13 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 				markers: notes.markers(date, folder),
 				events: [...written, ...repeated].sort((a, b) => a.start - b.start),
 				occurrences,
-				anniversaries: anniversaries.filter((item) => isAnniversaryOn(item, date)),
-				holiday: showHolidays ? (holidays.get(iso) ?? null) : null,
+				anniversaries: showAnniversaries
+					? anniversariesOn(sheets, date).map(({ anniversary, scope }) => ({
+							...anniversary,
+							file: scope.file,
+						}))
+					: [],
+				holiday: showHolidays && holidays.length > 0 ? holidayName(holidays, date) : null,
 			};
 		};
 		return {

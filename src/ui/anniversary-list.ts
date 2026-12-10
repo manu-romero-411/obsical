@@ -1,10 +1,9 @@
 /** Anniversaries of one day: emoji or icon followed by the description. */
 
-import { t } from '../i18n';
 import { toIsoDate } from '../utils/dates';
 import { yearsSince } from '../utils/holidays';
 import type { CalendarContext, DayData } from './context';
-import { createButton } from './dom';
+import { createButton, withYears } from './dom';
 import { renderMarker } from './marker-view';
 
 export function renderAnniversaries(
@@ -17,12 +16,7 @@ export function renderAnniversaries(
 	}
 	const list = cell.createDiv({ cls: 'obsical-anniversaries' });
 	day.anniversaries.forEach((anniversary, index) => {
-		const years = yearsSince(anniversary, day.date);
-		const parts = [anniversary.description];
-		if (years !== null) {
-			parts.push(`(${t(years === 1 ? 'oneYear' : 'years', { count: years })})`);
-		}
-		const text = parts.filter(Boolean).join(' ');
+		const text = withYears(anniversary.description, yearsSince(anniversary, day.date));
 		const button = createButton(
 			list,
 			`a${toIsoDate(day.date)}-${index}`,

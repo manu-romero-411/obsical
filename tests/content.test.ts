@@ -7,12 +7,7 @@ import {
 	parseSectionNames,
 	parseTime,
 } from '../src/utils/events';
-import {
-	isAnniversaryOn,
-	parseAnniversaries,
-	parseHolidays,
-	yearsSince,
-} from '../src/utils/holidays';
+import { anniversariesOn, holidaysOn, parseSheet, yearsSince } from '../src/utils/holidays';
 import { makeDate } from '../src/utils/dates';
 import { parseMarkerData, toggleMarker } from '../src/utils/markers';
 
@@ -56,63 +51,78 @@ test('events come only from the configured sections and need a time', () => {
 	assert.equal(events[0]?.line, 4);
 });
 
-test('holidays', () => {
-	const holidays = parseHolidays(
-		[
-			'# National',
-			'- 01-01: New Year',
-			'- 2026-1-6 Epiphany',
-			'- 02-29: Not in 2026',
-			'- 2027-05-01: Other year',
-			'- 08-15',
-			'- 01-01 - Second name',
-			'Free text 03-03',
-		].join('\n'),
-		2026,
+const SECTIONS = {
+	holidays: parseSectionNames('Festivos'),
+	anniversaries: parseSectionNames('Efemérides'),
+};
+
+function scope(year: number | null, lines: string[]) {
+	return { year, sheet: parseSheet(lines.join('\n'), SECTIONS) };
+}
+
+test('sheets are split by their configured headings', () => {
+	const { sheet } = scope(2026, [
+		'- 01-02 Before any heading',
+		'# Festivos 2026',
+		'## Festivos',
+		'### Nacionales',
+		'- 01-01: Año Nuevo',
+		'- 2026-1-6 Reyes',
+		'- 02-30 Imposible',
+		'## Notas',
+		'- 03-03 Ignored',
+		'## Efemérides',
+		'- 1998-03-14 🎂 Cumpleaños de [[Ana]]',
+		'- 07-20: icon:lucide-moon Luna',
+		'- 11-02 🔧🔥 3 calderas',
+		'- 02-29 Bisiesto',
+	]);
+	assert.deepEqual(
+		sheet.holidays.map((item) => item.description),
+		['Before any heading', 'Año Nuevo', 'Reyes'],
 	);
 	assert.deepEqual(
-		[...holidays],
+		sheet.anniversaries.map((item) => [item.year, item.mark, item.description]),
 		[
-			['2026-01-01', 'New Year / Second name'],
-			['2026-01-06', 'Epiphany'],
-			['2026-08-15', ''],
+			[1998, '🎂', 'Cumpleaños de Ana'],
+			[null, 'icon:lucide-moon', 'Luna'],
+			[null, '🔧🔥', '3 calderas'],
+			[null, '📅', 'Bisiesto'],
 		],
 	);
 });
 
-test('anniversaries are separate from holidays', () => {
-	const sheet = [
-		'# Festivos 2026',
-		'## Festivos',
-		'- 01-01: Año Nuevo',
-		'## Efemérides',
-		'- 1998-03-14 🎂 Cumpleaños de [[Ana]]',
-		'- 07-20: icon:lucide-moon Luna',
-		'- 02-29 Bisiesto',
-		'- 11-02 🔧🔥 3 calderas',
-		'- 02-30 Imposible',
-	].join('\n');
-	const sections = parseSectionNames('Efemérides');
-	assert.deepEqual([...parseHolidays(sheet, 2026, sections).keys()], ['2026-01-01']);
-	const items = parseAnniversaries(sheet, sections);
-	assert.deepEqual(
-		items.map((item) => [item.year, item.mark, item.description]),
-		[
-			[1998, '🎂', 'Cumpleaños de Ana'],
-			[null, 'icon:lucide-moon', 'Luna'],
-			[null, '📅', 'Bisiesto'],
-			[null, '🔧🔥', '3 calderas'],
-		],
-	);
-	const [birthday, , leap] = items;
-	assert.ok(birthday && leap);
-	assert.equal(isAnniversaryOn(birthday, makeDate(1997, 3, 14)), false);
-	assert.equal(isAnniversaryOn(birthday, makeDate(2027, 3, 14)), true);
+test('yearly holidays stay in their year and global ones repeat', () => {
+	const yearly = scope(2026, ['- 01-01 Año Nuevo', '- 2025-05-01 Copied', '- 04-03 Santo']);
+	const global = scope(null, ['- 01-01 Año Nuevo', '- 1978-12-06 Constitución', '- 02-29 Leap']);
+	const names = (year: number, month: number, day: number) =>
+		holidaysOn([global, yearly], makeDate(year, month, day)).map((item) => item.description);
+	assert.deepEqual(names(2026, 1, 1), ['Año Nuevo']);
+	assert.deepEqual(names(2027, 1, 1), ['Año Nuevo']);
+	assert.deepEqual(names(2026, 4, 3), ['Santo']);
+	assert.deepEqual(names(2027, 4, 3), []);
+	assert.deepEqual(names(2026, 5, 1), []);
+	assert.deepEqual(names(1977, 12, 6), []);
+	assert.deepEqual(names(2030, 12, 6), ['Constitución']);
+	assert.deepEqual(names(2027, 2, 28), []);
+});
+
+test('anniversaries follow the same scopes and handle leap years', () => {
+	const yearly = scope(2026, ['## Efemérides', '- 05-05 Only 2026']);
+	const global = scope(null, ['## Efemérides', '- 1998-03-14 🎂 Ana', '- 2000-02-29 Leap']);
+	const on = (year: number, month: number, day: number) =>
+		anniversariesOn([global, yearly], makeDate(year, month, day)).map(
+			({ anniversary }) => anniversary,
+		);
+	assert.equal(on(2026, 5, 5).length, 1);
+	assert.equal(on(2027, 5, 5).length, 0);
+	assert.equal(on(1997, 3, 14).length, 0);
+	const [birthday] = on(2027, 3, 14);
+	assert.ok(birthday);
 	assert.equal(yearsSince(birthday, makeDate(2027, 3, 14)), 29);
-	assert.equal(yearsSince(birthday, makeDate(1998, 3, 14)), null);
-	assert.equal(isAnniversaryOn(leap, makeDate(2027, 2, 28)), true);
-	assert.equal(isAnniversaryOn(leap, makeDate(2028, 2, 28)), false);
-	assert.equal(isAnniversaryOn(leap, makeDate(2028, 2, 29)), true);
+	assert.equal(on(2027, 2, 28).length, 1);
+	assert.equal(on(2028, 2, 28).length, 0);
+	assert.equal(on(2028, 2, 29).length, 1);
 });
 
 test('a marker removed from the settings stays on its days', () => {

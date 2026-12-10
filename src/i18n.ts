@@ -66,7 +66,7 @@ const EN = {
 	all: 'All',
 	holidaysHeading: 'Holidays and anniversaries',
 	showHolidaysName: 'Shade holidays',
-	holidaysPathName: 'Holidays and anniversaries file',
+	holidaysPathName: 'Yearly sheet',
 	defaultRecurringPath: '_recurring',
 	recurringTitle: 'Repeats on this day',
 	recurringItem: 'Recurring',
@@ -78,11 +78,18 @@ const EN = {
 	recurringName: 'Recurring rules file',
 	recurringDesc:
 		'File inside the daily notes folder. Example: - Gym [time:: 18:00] [repeat:: weekly mon, thu]',
+	defaultGlobalSheetPath: '_global_holidays',
+	defaultHolidaySections: 'Holidays, Bank holidays',
+	globalSheetName: 'Global sheet',
+	globalSheetDesc:
+		'File inside the daily notes folder whose holidays and anniversaries apply every year.',
+	holidaySectionsName: 'Holidays heading',
+	holidaySectionsDesc: 'Level 2 heading of both sheets. Separate several names with commas.',
 	defaultAnniversarySections: 'Anniversaries',
 	showAnniversariesName: 'Show anniversaries',
 	anniversarySectionsName: 'Anniversaries heading',
 	anniversarySectionsDesc:
-		'Level 2 heading of the holidays file. Example: - 1998-03-14 🎂 Birthday of Ann',
+		'Level 2 heading of both sheets. Example item: - 1998-03-14 🎂 Birthday of Ann',
 	oneYear: '{count} year',
 	years: '{count} years',
 	holidaysPathDesc:
@@ -154,7 +161,7 @@ const ES: Record<StringKey, string> = {
 	all: 'Todos',
 	holidaysHeading: 'Festivos y efemérides',
 	showHolidaysName: 'Sombrear festivos',
-	holidaysPathName: 'Archivo de festivos y efemérides',
+	holidaysPathName: 'Hoja anual',
 	defaultRecurringPath: '_recurrentes',
 	recurringTitle: 'Se repiten este día',
 	recurringItem: 'Recurrente',
@@ -166,11 +173,18 @@ const ES: Record<StringKey, string> = {
 	recurringName: 'Archivo de reglas recurrentes',
 	recurringDesc:
 		'Archivo dentro de la carpeta de notas diarias. Ejemplo: - Gimnasio [time:: 18:00] [repeat:: semanal lun, jue]',
+	defaultGlobalSheetPath: '_festivos_globales',
+	defaultHolidaySections: 'Festivos',
+	globalSheetName: 'Hoja global',
+	globalSheetDesc:
+		'Archivo dentro de la carpeta de notas diarias cuyos festivos y efemérides valen todos los años.',
+	holidaySectionsName: 'Encabezado de festivos',
+	holidaySectionsDesc: 'Encabezado de nivel 2 de ambas hojas. Separa varios nombres con comas.',
 	defaultAnniversarySections: 'Efemérides',
 	showAnniversariesName: 'Mostrar efemérides',
 	anniversarySectionsName: 'Encabezado de efemérides',
 	anniversarySectionsDesc:
-		'Encabezado de nivel 2 del archivo de festivos. Ejemplo: - 1998-03-14 🎂 Cumpleaños de Ana',
+		'Encabezado de nivel 2 de ambas hojas. Ejemplo de elemento: - 1998-03-14 🎂 Cumpleaños de Ana',
 	oneYear: '{count} año',
 	years: '{count} años',
 	holidaysPathDesc:

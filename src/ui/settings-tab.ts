@@ -217,16 +217,30 @@ export class ObsicalSettingTab extends PluginSettingTab {
 						this.save();
 					}),
 			);
+		this.addText('globalSheetPath', t('globalSheetName'), t('globalSheetDesc'));
+		this.addText('holidaySections', t('holidaySectionsName'), t('holidaySectionsDesc'));
 	}
 
 	private displayAnniversaries(): void {
 		this.addToggle('showAnniversaries', t('showAnniversariesName'));
+		this.addText(
+			'anniversarySections',
+			t('anniversarySectionsName'),
+			t('anniversarySectionsDesc'),
+		);
+	}
+
+	private addText(
+		key: 'globalSheetPath' | 'holidaySections' | 'anniversarySections',
+		name: string,
+		description: string,
+	): void {
 		new Setting(this.containerEl)
-			.setName(t('anniversarySectionsName'))
-			.setDesc(t('anniversarySectionsDesc'))
+			.setName(name)
+			.setDesc(description)
 			.addText((text) =>
-				text.setValue(this.settings.anniversarySections).onChange((value) => {
-					this.settings.anniversarySections = value;
+				text.setValue(this.settings[key]).onChange((value) => {
+					this.settings[key] = value;
 					this.save();
 				}),
 			);

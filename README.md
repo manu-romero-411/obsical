@@ -1,60 +1,124 @@
 # Obsical
 
-Month and week calendars for your Obsidian daily notes. Mark each day with emojis
-or icons, see your timed tasks and events, and shade holidays.
+Calendar views for your Obsidian daily notes: month, week, year and decade, with
+emoji or icon markers, timed tasks and events, recurring items, holidays and
+anniversaries. Everything is stored in plain Markdown inside your vault.
 
-## Usage
+The interface is available in English and Spanish, following the app language.
 
-Add a code block to any note:
+## Contents
+
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [The calendar](#the-calendar)
+- [Files](#files)
+- [Markers](#markers)
+- [Tasks and events](#tasks-and-events)
+- [Recurring items](#recurring-items)
+- [Holidays and anniversaries](#holidays-and-anniversaries)
+- [Settings](#settings)
+- [Theming](#theming)
+- [Development](#development)
+
+## Installation
+
+Obsidian 1.8.7 or later is required. Copy `main.js`, `manifest.json` and
+`styles.css` to `<vault>/.obsidian/plugins/obsical/`, reload Obsidian and enable
+**Obsical** under **Settings → Community plugins**.
+
+## Quick start
+
+1. In the plugin settings, set your **Daily notes folder** and **Path format**.
+2. Add this block to any note:
 
 ````markdown
 ```obsical
-view: month
+
 ```
 ````
 
-All parameters are optional and override the plugin settings. Both `key: value`
-and `key = value` are accepted.
+## The calendar
+
+- The arrows move to the previous or next period.
+- The title zooms out: week → month → year → decade.
+- A week number opens that week.
+- A day number opens its note, creating it if needed.
+- The arrow next to a day opens its checklist of markers and recurring items.
+
+The year view counts the markers of each month. In narrow panes the week turns
+into a vertical list, and the month view only shows start times and the emojis of
+anniversaries.
+
+### Block parameters
+
+All of them are optional and override the settings. Both `key: value` and
+`key = value` are accepted, and lines starting with `#` are comments.
+
+````markdown
+```obsical
+view: week
+week-numbers: true
+```
+````
 
 | Parameter       | Values                                   |
 | --------------- | ---------------------------------------- |
 | `view`          | `month`, `week`, `year`, `decade`        |
 | `date`          | `today`, `2026`, `2026-12`, `2026-12-10` |
+| `folder`        | Daily notes folder for this block        |
 | `first-day`     | `monday` ... `sunday`                    |
 | `week-numbers`  | `true`, `false`                          |
-| `weekends`      | `true`, `false` (highlight them)         |
+| `weekends`      | `true`, `false` (shade them)             |
 | `adjacent-days` | `true`, `false`                          |
-| `folder`        | Daily notes folder for this block        |
-| `events`        | `true`, `false`                          |
-| `holidays`      | `true`, `false`                          |
+| `events`        | `true`, `false` (including recurring)    |
+| `holidays`      | `true`, `false` (shade them)             |
+| `anniversaries` | `true`, `false`                          |
 
-In the calendar:
+## Files
 
-- The arrows move to the previous or next period.
-- The title zooms out: week → month → year → decade.
-- A week number opens that week.
-- A day number opens its note.
-- The chevron next to a day opens the marker checklist. The note is created if
-  it does not exist; unchecking markers never deletes a note.
+With the default settings in English:
 
-## Daily notes
+```text
+Daily/
+├── _global_holidays.md      Holidays and anniversaries of every year
+├── _recurring.md            Rules of the recurring items
+└── 2026/
+    ├── _bank_holidays.md    Holidays and anniversaries of 2026
+    └── 12/
+        └── 10.md            A daily note
+```
 
-The default layout is `Daily/YYYY/MM/DD.md`. Both the folder and the path format
-(Moment.js tokens) are configurable, as well as an optional template supporting
-`{{date}}`, `{{date:FORMAT}}`, `{{time}}` and `{{title}}`.
+All of them are optional. In Spanish, the default names are
+`_festivos_globales.md` and `_recurrentes.md`. Names and paths are configurable.
+
+The path of daily notes uses Moment.js tokens (`YYYY/MM/DD` by default). A
+template can be set for new notes; it supports `{{date}}`, `{{date:FORMAT}}`,
+`{{time}}` and `{{title}}`.
+
+## Markers
+
+Define them in the settings as an emoji or an icon, plus a label. The icon picker
+lists every icon registered in Obsidian: the bundled Lucide set and the custom
+icons added by the Iconify plugin.
+
+Toggle them from the arrow of a day. They are stored in the `calendar-data`
+property of that day's note, which is created if it does not exist:
 
 ```yaml
 ---
 calendar-data:
-  - 🏃
-  - icon:lucide-heart
+    - 🏃
+    - icon:lucide-heart
 ---
 ```
 
+Removing or changing a marker in the settings does not rewrite existing notes.
+Old values are still shown and can be unchecked on each day.
+
 ## Tasks and events
 
-List items under the configured level 2 headings (`Tasks, Events` by default, or
-`Tareas, Eventos` in Spanish) appear in the calendar when they have a start time:
+List items of a daily note, under the configured level 2 headings, appear in the
+calendar when they have a start time:
 
 ```markdown
 ## Tasks
@@ -68,15 +132,14 @@ List items under the configured level 2 headings (`Tasks, Events` by default, or
 ```
 
 - `time` (or `start`, `hora`, `inicio`) is mandatory, in 24-hour `H:MM` format.
-- `duration` (or `dur`, `duración`) is optional: `45`, `45m`, `2h`, `1h30`, `1.5h`
-  or `1:30`.
+- `duration` (or `dur`, `duración`) is optional: `45`, `45m`, `2h`, `1h30`,
+  `1.5h` or `1:30`.
 - `(key:: value)` also works, as in Dataview. Checked tasks are struck through.
 - Select an item to open the note at that line.
 
-## Recurring tasks and events
+## Recurring items
 
-Write the rules in `<daily folder>/_recurring.md` (`_recurrentes.md` in Spanish;
-configurable). Each rule is a list item with `time` and `repeat`:
+Write the rules in the recurring file, as list items with `time` and `repeat`:
 
 ```markdown
 - Gym [time:: 18:00] [duration:: 1h] [repeat:: weekly mon, thu]
@@ -94,25 +157,39 @@ configurable). Each rule is a list item with `time` and `repeat`:
 | `monthly 2nd mon`   | `mensual 2º lun`     | Also `last` / `último`            |
 | `monthly 15`        | `mensual 15`         | That day of the month             |
 
-Optional fields: `from`, `until` and `except` (dates as `YYYY-MM-DD`).
-Occurrences are never written to daily notes.
+Optional fields: `from`, `until` and `except` (dates as `YYYY-MM-DD`, comma
+separated). Occurrences are never written to daily notes. Rules that cannot be
+understood are listed above the calendar.
 
-To skip one occurrence, select it and choose **Skip this day only**, or open the
-arrow of that day and uncheck it. Checking it again restores it. Both edit the
-`except` field of the rule.
+**Skipping one day:** select the occurrence and choose **Skip this day only**, or
+open the arrow of that day and uncheck it. Checking it again restores it. Both
+edit the `except` field of the rule.
+
+Changing a rule also changes past days. To keep the history, add `until` to the
+old rule and write a new one with `from`.
 
 ## Holidays and anniversaries
 
-Create one sheet per year, by default `<daily folder>/<year>/_bank_holidays.md`.
-The path is configurable; `{year}` is replaced.
+There are two kinds of sheet with the same format:
+
+| Sheet                              | Applies to |
+| ---------------------------------- | ---------- |
+| Yearly: `<year>/_bank_holidays.md` | That year  |
+| Global: `_global_holidays.md`      | Every year |
+
+Use the global sheet for whatever never changes, and the yearly one for movable
+holidays and one-off reminders. The level 1 title is free; the level 2 headings
+separate both parts and their names are configurable.
+
+Global sheet:
 
 ```markdown
-# Bank holidays 2026
+# Every year
 
 ## Holidays
 
-- 01-01: New Year's Day
-- 01-06: Epiphany
+- 01-01 New Year's Day
+- 1978-12-06 Constitution Day
 
 ## Anniversaries
 
@@ -121,52 +198,76 @@ The path is configurable; `{year}` is replaced.
 - 11-02 🔧 Boiler service
 ```
 
-**Holidays** are the dated list items (`MM-DD` or `YYYY-MM-DD`) outside the
-anniversaries section, so the `Holidays` heading is only for your own order. They
-are shaded like weekends.
+Yearly sheet:
 
-**Anniversaries** are the items under the `Anniversaries` heading (`Efemérides` in
-Spanish; configurable): a date, an optional emoji or `icon:<id>`, and a
-description.
+```markdown
+# Bank holidays 2026
 
-- Write each one only once, in the sheet of any year: it appears every year.
-  If you copy a sheet, repeated entries are shown once; to delete one, remove it
-  from every sheet that has it.
-- With a year (`1998-03-14`) it starts that year and shows the years elapsed.
-- 29 February is shown on the 28th in common years.
-- The `anniversaries: false` block parameter hides them.
+## Holidays
 
-## Markers
+- 04-03 Good Friday
 
-Configure them in the settings. A marker is an emoji or `icon:<id>`, where `<id>`
-is any icon registered in Obsidian: the bundled Lucide set and the custom icons
-added by the Iconify plugin. Plugins that do not register their icons in Obsidian
-are not listed.
+## Anniversaries
 
-Removing or changing a marker in the settings does not rewrite existing notes.
-Old values are still shown and can be unchecked from the day's checklist.
+- 06-19 🎓 Graduation ceremony
+```
+
+- Each item is `MM-DD` or `YYYY-MM-DD`, followed by a description. Anniversaries
+  may put an emoji or `icon:<id>` before the description.
+- The year is the one in which it happened: the item is not shown before it, and
+  the elapsed years are displayed.
+- In the holidays of a yearly sheet, items dated in another year are ignored.
+- Holidays are shaded like weekends. Their name is shown in the week view and in
+  the tooltip of the day number.
+- An anniversary on 29 February is shown on the 28th in common years.
+- Items before the first level 2 heading count as holidays. Items under any other
+  level 2 heading are ignored; use level 3 headings to group them.
+- The same description on the same day in both sheets is shown once.
+
+## Settings
+
+| Setting             | Default                   | Notes                             |
+| ------------------- | ------------------------- | --------------------------------- |
+| Daily notes folder  | `Daily`                   | Empty for the vault root          |
+| Path format         | `YYYY/MM/DD`              | Moment.js tokens                  |
+| Template file       | none                      | For new daily notes               |
+| Confirm creation    | on                        | When selecting a day number       |
+| Default view        | month                     | Month or week                     |
+| First day of week   | Monday                    |                                   |
+| Highlight weekends  | on                        |                                   |
+| Adjacent months     | on                        | Days shown in the month view      |
+| Week numbers        | off                       | ISO 8601 or "1 January is week 1" |
+| Tasks and events    | on                        |                                   |
+| Section names       | `Tasks, Events`           | Comma separated                   |
+| Items per day       | 3                         | Month view                        |
+| Recurring file      | `_recurring`              |                                   |
+| Shade holidays      | on                        | `weekdays` rules skip them anyway |
+| Yearly sheet        | `{year}/_bank_holidays`   | `{year}` is replaced              |
+| Global sheet        | `_global_holidays`        |                                   |
+| Holidays heading    | `Holidays, Bank holidays` | `Festivos` in Spanish             |
+| Anniversaries       | on                        |                                   |
+| Anniversary heading | `Anniversaries`           | `Efemérides` in Spanish           |
+| Markers             | five emojis               | Value and label                   |
 
 ## Theming
 
 The calendar uses Obsidian CSS variables, so themes apply; the time capsules use
-their own electric blue. Shading, grid lines, capsule color and day height can be
-changed with the Style Settings plugin.
-
-## Installation
-
-Copy `main.js`, `manifest.json` and `styles.css` to
-`<vault>/.obsidian/plugins/obsical/` and enable the plugin.
+their own electric blue. With the Style Settings plugin you can change the shading
+of weekends and holidays, the grid lines, the capsule color and the day height.
 
 ## Development
 
 ```sh
 npm ci
-npm run build
+npm run dev     # rebuild on change
+npm run build   # type check and production build
 npm run lint
 npm test
 ```
 
-To release, run `npm version patch` and push the tag.
+Sources are organized in `src/utils` (parsers and date logic, without Obsidian
+imports), `src/data` (vault access) and `src/ui` (views and settings). To release,
+run `npm version patch` and push the tag.
 
 The settings screen uses the classic `display()` API to support Obsidian 1.8.7,
 so its options do not appear in the settings search of Obsidian 1.13 and later.

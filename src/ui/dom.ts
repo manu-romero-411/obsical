@@ -1,6 +1,6 @@
 /** Small DOM and formatting helpers shared by the renderers. */
 
-import { locale } from '../i18n';
+import { locale, t } from '../i18n';
 import type { CalendarDate } from '../utils/dates';
 
 export function toUtcDate(date: CalendarDate): Date {
@@ -14,6 +14,15 @@ export function formatDate(date: CalendarDate, options: Intl.DateTimeFormatOptio
 
 export function capitalize(text: string): string {
 	return text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
+}
+
+/** Append the elapsed years, if any, to a description. */
+export function withYears(text: string, years: number | null): string {
+	if (years === null) {
+		return text;
+	}
+	const elapsed = `(${t(years === 1 ? 'oneYear' : 'years', { count: years })})`;
+	return text === '' ? elapsed : `${text} ${elapsed}`;
 }
 
 /** A button that does not let the click reach the editor underneath. */
