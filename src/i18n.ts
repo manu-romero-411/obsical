@@ -67,6 +67,17 @@ const EN = {
 	holidaysHeading: 'Holidays',
 	showHolidaysName: 'Shade holidays',
 	holidaysPathName: 'Holidays file',
+	defaultRecurringPath: '_recurring',
+	recurringTitle: 'Repeats on this day',
+	recurringItem: 'Recurring',
+	skipDay: 'Skip this day only',
+	openRule: 'Edit rule',
+	skipped: '{title}: skipped on {date}. Restore it from the arrow of that day.',
+	ruleMissing: 'The recurring rule is no longer in the file.',
+	invalidRules: 'Recurring rules not understood: {lines}',
+	recurringName: 'Recurring rules file',
+	recurringDesc:
+		'File inside the daily notes folder. Example: - Gym [time:: 18:00] [repeat:: weekly mon, thu]',
 	holidaysPathDesc:
 		'Path inside the daily notes folder; {year} is replaced. One item per holiday: - 01-06: Epiphany',
 };
@@ -137,6 +148,17 @@ const ES: Record<StringKey, string> = {
 	holidaysHeading: 'Festivos',
 	showHolidaysName: 'Sombrear festivos',
 	holidaysPathName: 'Archivo de festivos',
+	defaultRecurringPath: '_recurrentes',
+	recurringTitle: 'Se repiten este día',
+	recurringItem: 'Recurrente',
+	skipDay: 'Omitir solo este día',
+	openRule: 'Editar la regla',
+	skipped: '{title}: omitida el {date}. Puedes recuperarla desde la flecha de ese día.',
+	ruleMissing: 'La regla recurrente ya no está en el archivo.',
+	invalidRules: 'Reglas recurrentes no entendidas: {lines}',
+	recurringName: 'Archivo de reglas recurrentes',
+	recurringDesc:
+		'Archivo dentro de la carpeta de notas diarias. Ejemplo: - Gimnasio [time:: 18:00] [repeat:: semanal lun, jue]',
 	holidaysPathDesc:
 		'Ruta dentro de la carpeta de notas diarias; {year} se sustituye. Un elemento por festivo: - 01-06: Reyes',
 };

@@ -2,6 +2,7 @@
 
 import { type App, moment, normalizePath, TFile } from 'obsidian';
 import { DEFAULT_HOLIDAYS_PATH, type ObsicalSettings } from '../settings';
+import { t } from '../i18n';
 import { type CalendarDate, toIsoDate } from '../utils/dates';
 import { type CalendarEvent, parseEvents, parseSectionNames } from '../utils/events';
 import { parseHolidays } from '../utils/holidays';
@@ -11,6 +12,12 @@ import {
 	PROPERTY_NAME,
 	toggleMarker,
 } from '../utils/markers';
+import {
+	type ParsedRules,
+	parseRules,
+	type RecurringRule,
+	setException,
+} from '../utils/recurrence';
 
 function orDefault(format: string | undefined, fallback: string): string {
 	const trimmed = format?.trim() ?? '';
@@ -64,6 +71,43 @@ export class DailyNotes {
 	async holidays(year: number, folder?: string): Promise<Map<string, string>> {
 		const file = this.app.vault.getFileByPath(this.holidaysPathFor(year, folder));
 		return file ? parseHolidays(await this.app.vault.cachedRead(file), year) : new Map();
+	}
+
+	recurringPathFor(folder = this.settings().folder): string {
+		const configured = this.settings().recurringPath.trim() || t('defaultRecurringPath');
+		return normalizePath(`${folder}/${configured.replace(/\.md$/i, '')}.md`);
+	}
+
+	recurringFile(folder?: string): TFile | null {
+		return this.app.vault.getFileByPath(this.recurringPathFor(folder));
+	}
+
+	async recurringRules(folder?: string): Promise<ParsedRules> {
+		const file = this.recurringFile(folder);
+		return file
+			? parseRules(await this.app.vault.cachedRead(file))
+			: { rules: [], invalidLines: [] };
+	}
+
+	/** Skip or restore one occurrence by editing the except field of its rule. */
+	async setSkipped(
+		rule: RecurringRule,
+		date: CalendarDate,
+		skipped: boolean,
+		folder?: string,
+	): Promise<void> {
+		const file = this.recurringFile(folder);
+		let found = false;
+		if (file) {
+			await this.app.vault.process(file, (content) => {
+				const updated = setException(content, rule, date, skipped);
+				found = updated !== null;
+				return updated ?? content;
+			});
+		}
+		if (!found) {
+			throw new Error(t('ruleMissing'));
+		}
 	}
 
 	ensure(date: CalendarDate, folder?: string): Promise<TFile> {

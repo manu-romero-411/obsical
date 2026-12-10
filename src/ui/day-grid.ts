@@ -91,7 +91,7 @@ function renderDay(grid: HTMLElement, day: DayData, context: CalendarContext): v
 		'clickable-icon obsical-day-menu',
 		t('editMarkers', { date: readable }),
 		() => {
-			context.openMarkers(menu, date, readable);
+			context.openDayMenu(menu, day, readable);
 		},
 	);
 	setIcon(menu, 'chevron-down');

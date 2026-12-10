@@ -73,6 +73,34 @@ List items under the configured level 2 headings (`Tasks, Events` by default, or
 - `(key:: value)` also works, as in Dataview. Checked tasks are struck through.
 - Select an item to open the note at that line.
 
+## Recurring tasks and events
+
+Write the rules in `<daily folder>/_recurring.md` (`_recurrentes.md` in Spanish;
+configurable). Each rule is a list item with `time` and `repeat`:
+
+```markdown
+- Gym [time:: 18:00] [duration:: 1h] [repeat:: weekly mon, thu]
+- Standup [time:: 9:15] [repeat:: weekdays]
+- Residents meeting [time:: 19:00] [repeat:: monthly 2nd mon]
+- Recycling [time:: 20:00] [repeat:: every 2 weeks tue] [from:: 2026-12-01]
+```
+
+| `repeat`            | Spanish              | Meaning                           |
+| ------------------- | -------------------- | --------------------------------- |
+| `daily`             | `diario`             | Every day                         |
+| `weekdays`          | `laborables`         | Monday to Friday, except holidays |
+| `weekly mon, thu`   | `semanal lun, jue`   | Those days of every week          |
+| `every 2 weeks tue` | `cada 2 semanas mar` | Needs `from`                      |
+| `monthly 2nd mon`   | `mensual 2º lun`     | Also `last` / `último`            |
+| `monthly 15`        | `mensual 15`         | That day of the month             |
+
+Optional fields: `from`, `until` and `except` (dates as `YYYY-MM-DD`).
+Occurrences are never written to daily notes.
+
+To skip one occurrence, select it and choose **Skip this day only**, or open the
+arrow of that day and uncheck it. Checking it again restores it. Both edit the
+`except` field of the rule.
+
 ## Holidays
 
 Create one file per year, by default `<daily folder>/<year>/_bank_holidays.md`.

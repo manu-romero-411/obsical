@@ -57,6 +57,7 @@ export class ObsicalSettingTab extends PluginSettingTab {
 		this.displayNotes();
 		this.displayCalendar();
 		this.displayEvents();
+		this.displayRecurring();
 		this.displayHolidays();
 		this.displayMarkers();
 	}
@@ -184,6 +185,18 @@ export class ObsicalSettingTab extends PluginSettingTab {
 					this.save();
 				});
 		});
+	}
+
+	private displayRecurring(): void {
+		new Setting(this.containerEl)
+			.setName(t('recurringName'))
+			.setDesc(t('recurringDesc'))
+			.addText((text) =>
+				text.setValue(this.settings.recurringPath).onChange((value) => {
+					this.settings.recurringPath = value.trim();
+					this.save();
+				}),
+			);
 	}
 
 	private displayHolidays(): void {

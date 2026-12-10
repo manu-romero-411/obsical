@@ -83,7 +83,7 @@ function plainText(markdown: string): string {
 		.trim();
 }
 
-function parseItem(text: string, status: string, line: number): CalendarEvent | null {
+export function parseItem(text: string, status: string, line: number): CalendarEvent | null {
 	let start: number | null = null;
 	let duration: number | null = null;
 	const rest = text.replace(
@@ -114,13 +114,23 @@ function parseItem(text: string, status: string, line: number): CalendarEvent | 
 	};
 }
 
-/** Timed items of the configured sections, sorted by start time. */
-export function parseEvents(content: string, sections: ReadonlySet<string>): CalendarEvent[] {
-	const events: CalendarEvent[] = [];
-	let inside = false;
+export interface ListLine {
+	/** Item text without the list marker and checkbox. */
+	text: string;
+	status: string;
+	line: number;
+	source: string;
+	/** Level 2 heading the item is under, lower-cased, or null. */
+	section: string | null;
+}
+
+/** List items of a note, skipping fenced code blocks. */
+export function listLines(content: string): ListLine[] {
+	const items: ListLine[] = [];
+	let section: string | null = null;
 	let fence = '';
-	content.split(/\r?\n/).forEach((text, line) => {
-		const marker = FENCE.exec(text)?.[1];
+	content.split(/\r?\n/).forEach((source, line) => {
+		const marker = FENCE.exec(source)?.[1];
 		if (fence !== '') {
 			// A fence is closed by the same character, repeated at least as often.
 			if (marker?.startsWith(fence)) {
@@ -132,19 +142,26 @@ export function parseEvents(content: string, sections: ReadonlySet<string>): Cal
 			fence = marker;
 			return;
 		}
-		const heading = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(text);
+		const heading = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(source);
 		if (heading) {
 			const level = heading[1]?.length ?? 0;
 			if (level <= 2) {
-				inside = level === 2 && sections.has((heading[2] ?? '').toLocaleLowerCase());
+				section = level === 2 ? (heading[2] ?? '').toLocaleLowerCase() : null;
 			}
 			return;
 		}
-		const item = inside ? LIST_ITEM.exec(text) : null;
-		const event = item ? parseItem(item[2] ?? '', item[1] ?? ' ', line) : null;
-		if (event) {
-			events.push(event);
+		const item = LIST_ITEM.exec(source);
+		if (item) {
+			items.push({ text: item[2] ?? '', status: item[1] ?? ' ', line, source, section });
 		}
 	});
-	return events.sort((first, second) => first.start - second.start);
+	return items;
+}
+
+/** Timed items of the configured sections, sorted by start time. */
+export function parseEvents(content: string, sections: ReadonlySet<string>): CalendarEvent[] {
+	return listLines(content)
+		.filter((item) => item.section !== null && sections.has(item.section))
+		.flatMap((item) => parseItem(item.text, item.status, item.line) ?? [])
+		.sort((first, second) => first.start - second.start);
 }

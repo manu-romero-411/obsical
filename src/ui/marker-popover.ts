@@ -1,6 +1,6 @@
 /**
- * Drop-down with one checkbox per marker. Unlike the native menu it stays open
- * while several markers are toggled. It reuses the `menu` classes so themes apply.
+ * Drop-down of a day, with one checkbox per marker and per recurring item. Unlike
+ * the native menu it stays open while several boxes are toggled. It reuses the `menu` classes so themes apply.
  */
 
 import { Component } from 'obsidian';
@@ -14,6 +14,8 @@ export interface PopoverRequest {
 	definitions: readonly MarkerDefinition[];
 	selected: readonly string[];
 	toggle: (value: string, enabled: boolean) => Promise<string[]>;
+	recurring: readonly { label: string; active: boolean }[];
+	toggleRecurring: (index: number, active: boolean) => Promise<void>;
 	/** Ask the owner to unload this component. */
 	close: () => void;
 }
@@ -38,6 +40,7 @@ export class MarkerPopover extends Component {
 		this.element = element;
 		element.createDiv({ cls: 'obsical-popover-title', text: title });
 		this.renderItems(element);
+		this.renderRecurring(element);
 		this.position(element);
 
 		const onOutside = (event: Event): void => {
@@ -64,7 +67,7 @@ export class MarkerPopover extends Component {
 			},
 			true,
 		);
-		this.boxes.values().next().value?.focus();
+		element.querySelector('input')?.focus();
 	}
 
 	override onunload(): void {
@@ -91,6 +94,25 @@ export class MarkerPopover extends Component {
 				void this.toggle(value, box);
 			});
 		}
+	}
+
+	private renderRecurring(element: HTMLElement): void {
+		const { recurring } = this.request;
+		if (recurring.length === 0) {
+			return;
+		}
+		element.createDiv({ cls: 'obsical-popover-title', text: t('recurringTitle') });
+		recurring.forEach(({ label, active }, index) => {
+			const item = element.createEl('label', { cls: 'menu-item obsical-popover-item' });
+			const box = item.createEl('input', { type: 'checkbox' });
+			box.checked = active;
+			item.createSpan({ cls: 'menu-item-title', text: label });
+			box.addEventListener('change', () => {
+				this.request.toggleRecurring(index, box.checked).catch(() => {
+					box.checked = !box.checked;
+				});
+			});
+		});
 	}
 
 	private async toggle(value: string, box: HTMLInputElement): Promise<void> {

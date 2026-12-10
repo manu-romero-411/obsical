@@ -336,6 +336,14 @@ settings:
 	font-size: var(--font-ui-smaller);
 }
 
+.obsical-repeat .svg-icon {
+	width: 0.95em;
+	height: 0.95em;
+	margin-right: 3px;
+	vertical-align: -0.1em;
+	color: var(--text-muted);
+}
+
 /* Year and decade views */
 .obsical-periods {
 	display: grid;

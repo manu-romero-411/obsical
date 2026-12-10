@@ -24,6 +24,8 @@ export interface ObsicalSettings {
 	showHolidays: boolean;
 	/** Path inside the daily notes folder; `{year}` is replaced. */
 	holidaysPath: string;
+	/** File with the recurring rules, inside the daily notes folder. */
+	recurringPath: string;
 }
 
 export const DEFAULT_PATH_FORMAT = 'YYYY/MM/DD';
@@ -54,5 +56,6 @@ export function defaultSettings(): ObsicalSettings {
 		maxEvents: 3,
 		showHolidays: true,
 		holidaysPath: DEFAULT_HOLIDAYS_PATH,
+		recurringPath: t('defaultRecurringPath'),
 	};
 }

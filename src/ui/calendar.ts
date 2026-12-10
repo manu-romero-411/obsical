@@ -1,6 +1,6 @@
 /** Controller of the calendar rendered in place of an `obsical` code block. */
 
-import { type App, Keymap, MarkdownRenderChild, Notice, type TFile } from 'obsidian';
+import { type App, Keymap, MarkdownRenderChild, Menu, Notice, type TFile } from 'obsidian';
 import type { DailyNotes } from '../data/daily-notes';
 import { t } from '../i18n';
 import type { ObsicalSettings } from '../settings';
@@ -15,9 +15,12 @@ import {
 	type Weekday,
 	weekDays,
 } from '../utils/dates';
+import { formatTime } from '../utils/events';
+import { occursOn, type RecurringRule } from '../utils/recurrence';
 import { ConfirmCreateModal } from './confirm-modal';
-import type { CalendarContext, DayData, ViewMode } from './context';
+import type { CalendarContext, DayData, DayItem, ViewMode } from './context';
 import { renderDayGrid } from './day-grid';
+import { formatDate } from './dom';
 import { renderHeader } from './header';
 import { MarkerPopover } from './marker-popover';
 import { renderDecade, renderYear } from './period-grid';
@@ -127,16 +130,49 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 		}).open();
 	}
 
-	openEvent(file: TFile, line: number, event: MouseEvent): void {
+	openEvent(file: TFile, line: number, event: MouseEvent | KeyboardEvent): void {
 		const leaf = this.host.app.workspace.getLeaf(Keymap.isModEvent(event));
 		leaf.openFile(file, { eState: { line } }).catch((error: unknown) => {
 			this.reportError(error);
 		});
 	}
 
-	openMarkers(anchor: HTMLElement, date: CalendarDate, title: string): void {
+	openRecurringMenu(anchor: HTMLElement, item: DayItem, date: CalendarDate): void {
+		const { rule, file, line, title } = item;
+		if (!rule) {
+			return;
+		}
+		this.closePopover();
+		const readable = formatDate(date, { day: 'numeric', month: 'short' });
+		const menu = new Menu();
+		menu.addItem((entry) =>
+			entry
+				.setTitle(t('skipDay'))
+				.setIcon('calendar-x')
+				.onClick(() => {
+					this.setSkipped(rule, date, true).then(
+						() => new Notice(t('skipped', { title, date: readable })),
+						// Already reported by setSkipped.
+						() => undefined,
+					);
+				}),
+		);
+		menu.addItem((entry) =>
+			entry
+				.setTitle(t('openRule'))
+				.setIcon('pencil')
+				.onClick((click) => {
+					this.openEvent(file, line, click);
+				}),
+		);
+		const box = anchor.getBoundingClientRect();
+		menu.showAtPosition({ x: box.left, y: box.bottom }, anchor.doc);
+	}
+
+	openDayMenu(anchor: HTMLElement, day: DayData, title: string): void {
 		this.closePopover();
 		const folder = this.folder;
+		const { date, occurrences } = day;
 		this.popover = this.addChild(
 			new MarkerPopover({
 				anchor,
@@ -157,11 +193,34 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 						throw error;
 					}
 				},
+				recurring: occurrences.map(({ rule, skipped }) => ({
+					label: `${formatTime(rule.event.start)} ${rule.event.title}`,
+					active: !skipped,
+				})),
+				toggleRecurring: async (index, active) => {
+					const occurrence = occurrences[index];
+					if (occurrence) {
+						await this.setSkipped(occurrence.rule, date, !active);
+					}
+				},
 				close: () => {
 					this.closePopover();
 				},
 			}),
 		);
+	}
+
+	private async setSkipped(
+		rule: RecurringRule,
+		date: CalendarDate,
+		skipped: boolean,
+	): Promise<void> {
+		try {
+			await this.host.notes.setSkipped(rule, date, skipped, this.folder);
+		} catch (error) {
+			this.reportError(error);
+			throw error;
+		}
 	}
 
 	private closePopover(): void {
@@ -180,7 +239,7 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 	private async render(): Promise<void> {
 		const generation = ++this.generation;
 		const days = this.view === 'month' || this.view === 'week';
-		const weeks = days ? await this.loadWeeks() : [];
+		const loaded = days ? await this.loadWeeks() : { weeks: [], invalidRules: [] };
 		if (generation !== this.generation) {
 			return;
 		}
@@ -192,9 +251,13 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 			const lines = this.block.invalidLines.join(' · ');
 			root.createDiv({ cls: 'obsical-warning', text: t('invalidLines', { lines }) });
 		}
+		if (loaded.invalidRules.length > 0) {
+			const lines = loaded.invalidRules.join(' · ');
+			root.createDiv({ cls: 'obsical-warning', text: t('invalidRules', { lines }) });
+		}
 		renderHeader(root, this);
 		if (days) {
-			renderDayGrid(root, weeks, this);
+			renderDayGrid(root, loaded.weeks, this);
 		} else if (this.view === 'year') {
 			renderYear(root, this);
 		} else {
@@ -205,7 +268,7 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 		}
 	}
 
-	private async loadWeeks(): Promise<DayData[][]> {
+	private async loadWeeks(): Promise<{ weeks: DayData[][]; invalidRules: string[] }> {
 		const { notes } = this.host;
 		const folder = this.folder;
 		const weeks =
@@ -215,26 +278,47 @@ export class ObsicalCalendar extends MarkdownRenderChild implements CalendarCont
 		const showEvents = this.block.options.showEvents ?? this.settings.showEvents;
 		const showHolidays = this.block.options.showHolidays ?? this.settings.showHolidays;
 
+		// Read even when not shaded: working-day rules always skip holidays.
 		const holidays = new Map<string, string>();
-		if (showHolidays) {
-			const years = new Set(weeks.flat().map((date) => date.year));
-			for (const year of years) {
-				for (const [date, name] of await notes.holidays(year, folder)) {
-					holidays.set(date, name);
-				}
+		const years = new Set(weeks.flat().map((date) => date.year));
+		for (const year of years) {
+			for (const [date, name] of await notes.holidays(year, folder)) {
+				holidays.set(date, name);
 			}
 		}
+		const { rules, invalidLines } = showEvents
+			? await notes.recurringRules(folder)
+			: { rules: [], invalidLines: [] };
+		const rulesFile = notes.recurringFile(folder);
 
 		const load = async (date: CalendarDate): Promise<DayData> => {
 			const file = notes.find(date, folder);
+			const iso = toIsoDate(date);
+			const occurrences = rules
+				.filter((rule) => occursOn(rule, date, holidays.has(iso)))
+				.sort((a, b) => a.event.start - b.event.start)
+				.map((rule) => ({ rule, skipped: rule.except.has(iso) }));
+			const written: DayItem[] =
+				file && showEvents
+					? (await notes.events(file)).map((event) => ({ ...event, file, rule: null }))
+					: [];
+			const repeated: DayItem[] = rulesFile
+				? occurrences
+						.filter((occurrence) => !occurrence.skipped)
+						.map(({ rule }) => ({ ...rule.event, file: rulesFile, rule }))
+				: [];
 			return {
 				date,
 				file,
 				markers: notes.markers(date, folder),
-				events: file && showEvents ? await notes.events(file) : [],
-				holiday: holidays.get(toIsoDate(date)) ?? null,
+				events: [...written, ...repeated].sort((a, b) => a.start - b.start),
+				occurrences,
+				holiday: showHolidays ? (holidays.get(iso) ?? null) : null,
 			};
 		};
-		return Promise.all(weeks.map((week) => Promise.all(week.map(load))));
+		return {
+			weeks: await Promise.all(weeks.map((week) => Promise.all(week.map(load)))),
+			invalidRules: invalidLines,
+		};
 	}
 }

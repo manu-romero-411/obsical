@@ -1,5 +1,6 @@
 /** The timed items of one day: start capsule, duration capsule and title. */
 
+import { setIcon } from 'obsidian';
 import { t } from '../i18n';
 import { formatDuration, formatTime } from '../utils/events';
 import { toIsoDate } from '../utils/dates';
@@ -7,8 +8,8 @@ import type { CalendarContext, DayData } from './context';
 import { createButton } from './dom';
 
 export function renderEvents(cell: HTMLElement, day: DayData, context: CalendarContext): void {
-	const { file, events, date } = day;
-	if (!file || events.length === 0) {
+	const { events, date } = day;
+	if (events.length === 0) {
 		return;
 	}
 	const list = cell.createDiv({ cls: 'obsical-events' });
@@ -19,13 +20,22 @@ export function renderEvents(cell: HTMLElement, day: DayData, context: CalendarC
 		const start = formatTime(event.start);
 		const duration = event.duration === null ? '' : formatDuration(event.duration);
 		const description = [start, duration, event.title].filter(Boolean).join(' · ');
-		const button = createButton(
+		const recurring = event.rule !== null;
+		const label = recurring
+			? `${t('recurringItem')}: ${description}`
+			: t('openEvent', { title: description });
+		const key = `${recurring ? 'r' : 'e'}${toIsoDate(date)}-${event.line}`;
+		const button: HTMLButtonElement = createButton(
 			list,
-			`e${toIsoDate(date)}-${event.line}`,
+			key,
 			'obsical-event',
-			t('openEvent', { title: description }),
+			label,
 			(click) => {
-				context.openEvent(file, event.line, click);
+				if (recurring) {
+					context.openRecurringMenu(button, event, date);
+				} else {
+					context.openEvent(event.file, event.line, click);
+				}
 			},
 		);
 		button.toggleClass('is-done', event.done);
@@ -33,7 +43,11 @@ export function renderEvents(cell: HTMLElement, day: DayData, context: CalendarC
 		if (duration) {
 			button.createSpan({ cls: 'obsical-capsule obsical-duration', text: duration });
 		}
-		button.createSpan({ cls: 'obsical-event-title', text: event.title });
+		const title = button.createSpan({ cls: 'obsical-event-title' });
+		if (recurring) {
+			setIcon(title.createSpan({ cls: 'obsical-repeat' }), 'repeat');
+		}
+		title.appendText(event.title);
 	}
 
 	const hidden = events.length - visible.length;

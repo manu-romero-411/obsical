@@ -4,15 +4,30 @@ import type { TFile } from 'obsidian';
 import type { ObsicalSettings } from '../settings';
 import type { CalendarDate, Weekday } from '../utils/dates';
 import type { CalendarEvent } from '../utils/events';
+import type { RecurringRule } from '../utils/recurrence';
 
 export type ViewMode = 'week' | 'month' | 'year' | 'decade';
+
+/** An entry of a day: written in its note, or produced by a recurring rule. */
+export interface DayItem extends CalendarEvent {
+	file: TFile;
+	rule: RecurringRule | null;
+}
+
+/** A rule whose pattern falls on a given day. */
+export interface Occurrence {
+	rule: RecurringRule;
+	skipped: boolean;
+}
 
 /** Everything needed to draw one day cell. */
 export interface DayData {
 	date: CalendarDate;
 	file: TFile | null;
 	markers: string[];
-	events: CalendarEvent[];
+	events: DayItem[];
+	/** Includes the skipped occurrences, so that they can be restored. */
+	occurrences: Occurrence[];
 	/** Holiday name, possibly empty, or null for a regular day. */
 	holiday: string | null;
 }
@@ -29,6 +44,7 @@ export interface CalendarContext {
 	show(view: ViewMode, anchor?: CalendarDate): void;
 	shift(direction: 1 | -1): void;
 	openNote(date: CalendarDate, event: MouseEvent): void;
-	openEvent(file: TFile, line: number, event: MouseEvent): void;
-	openMarkers(anchor: HTMLElement, date: CalendarDate, title: string): void;
+	openEvent(file: TFile, line: number, event: MouseEvent | KeyboardEvent): void;
+	openRecurringMenu(anchor: HTMLElement, item: DayItem, date: CalendarDate): void;
+	openDayMenu(anchor: HTMLElement, day: DayData, title: string): void;
 }
